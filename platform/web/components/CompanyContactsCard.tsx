@@ -1,5 +1,6 @@
 import "server-only";
 import Link from "next/link";
+import type { SamPublicProfile } from "@/lib/sam-public-profile";
 import directory from "@/data/official-business-contacts.json";
 
 type OfficialContact = {
@@ -20,19 +21,20 @@ export function hasOfficialCompanyContact(uei?: string | null): boolean {
 }
 
 export function CompanyContactsCard({
-  uei, website, companyName,
-}: { uei?: string | null; website?: string | null; companyName: string }) {
+  uei, website, companyName, sam,
+}: { uei?: string | null; website?: string | null; companyName: string; sam?: SamPublicProfile | null }) {
   const key = (uei || "").trim().toUpperCase();
   // Never infer contacts by partial company names, parent companies, or common surnames.
   const record = key && /^[A-Z0-9]{12}$/.test(key)
     ? (directory.byUei as Record<string, OfficialContact>)[key] : undefined;
-  const published = record && /^https:\/\/(?:www\.)?(?:sam\.gov|gsaelibrary\.gsa\.gov)\//i.test(record.source_url) ? record : undefined;
-  const websiteLink = website && /^https:\/\//i.test(website) ? website : null;
+  const staticContact = record && /^https:\/\/(?:www\.)?(?:sam\.gov|gsaelibrary\.gsa\.gov)\//i.test(record.source_url) ? record : undefined;
+  const published: OfficialContact | undefined = staticContact?.email || staticContact?.phone ? staticContact : sam?.name ? { name:sam.name, title:sam.title, email:null, phone:null, contact_type:"governmentbusinesspoc", source_name:"SAM.gov public entity registration", source_url:sam.sourceUrl, checked_date:sam.checkedDate } : staticContact;
+  const websiteLink = website && /^https?:\/\//i.test(website) ? website : sam?.website || null;
   const checkedAt = published?.checked_date && /^\d{4}-\d{2}-\d{2}$/.test(published.checked_date)
     ? published.checked_date : null;
 
   // No placeholder section when there is no source-backed professional contact.
-  if (!published) return null;
+  if (!published && !sam?.website) return null;
   return (
     <section id="company-contacts" className="fq-company-contacts" aria-label="Company contact information">
       <header>
@@ -54,8 +56,8 @@ export function CompanyContactsCard({
             <small className="fq-contact-foot">Source: {published.source_name}{checkedAt ? ` · Last checked ${checkedAt}` : ""}. Availability and accuracy may change.</small>
           </div>
         </div>
-      ) : <p className="fq-contact-empty">No independently matched, source-backed professional contact is available for {companyName}. We do not invent people, phone numbers, or email addresses.</p>}
-      {websiteLink ? <p className="fq-contact-company-website">Company website: <a href={websiteLink} target="_blank" rel="noopener noreferrer">Visit official website ↗</a></p> : null}
+      ) : <p className="fq-contact-empty">No public professional contact name is listed for {companyName}.</p>}
+      {websiteLink ? <p className="fq-contact-company-website">Company website: <a href={websiteLink} target="_blank" rel="noopener noreferrer">Visit listed website ↗</a>{sam?.website===websiteLink ? <> · <a href={sam.sourceUrl} target="_blank" rel="noopener noreferrer">SAM listing, checked {sam.checkedDate}</a></>:null}</p> : null}
       <p className="fq-contact-disclosure">Only public professional directory records matched to the company’s exact UEI appear here. Separately licensed PitchBook contacts are not republished. <Link href="/methodology">Source methodology ↗</Link></p>
     </section>
   );
