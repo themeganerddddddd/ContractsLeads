@@ -26,6 +26,9 @@ def main() -> int:
     sync.add_argument("--start", type=date.fromisoformat, help="Inclusive last-modified date (YYYY-MM-DD)")
     sync.add_argument("--end", type=date.fromisoformat, help="Inclusive last-modified date (YYYY-MM-DD)")
     sync.add_argument("--limit", type=int, help="Optional bounded validation limit")
+    sample = subparsers.add_parser("recovery-sample", help="Import a bounded recent sample without advancing complete-sync coverage")
+    sample.add_argument("--day", type=date.fromisoformat, required=True)
+    sample.add_argument("--limit", type=int, default=100)
     uk_sync = subparsers.add_parser("uk-sync", help="Import official Find a Tender OCDS releases")
     uk_sync.add_argument("--start", type=date.fromisoformat, help="Inclusive updated date (YYYY-MM-DD)")
     uk_sync.add_argument("--end", type=date.fromisoformat, help="Inclusive updated date (YYYY-MM-DD)")
@@ -70,12 +73,16 @@ def main() -> int:
     repository = PostgresRepository(settings.database_url)
     capacity_guard = CapacityGuard(repository.connection)
     try:
-        if args.command in ("sync", "reconcile"):
+        if args.command in ("sync", "reconcile", "recovery-sample"):
             client = USAspendingClient(settings.usaspending_base_url, settings.page_limit)
             service = IngestionService(
                 repository, client, settings.overlap_days, batch_size=settings.batch_size, capacity_guard=capacity_guard
             )
-            if args.command == "sync":
+            if args.command == "recovery-sample":
+                result = service.recovery_sample(args.day, max_records=args.limit)
+                print(json.dumps(result, indent=2, default=str))
+                return 0 if result["status"] in ("success", "partial") and not result["failed"] else 2
+            elif args.command == "sync":
                 if args.start or args.end:
                     if not (args.start and args.end):
                         raise ValueError("sync --start and --end must be provided together")
