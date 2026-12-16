@@ -1,9 +1,9 @@
 import { publicAppUrl } from "@/lib/config";
-import { query } from "@/lib/db";
+import { querySitemap } from "@/lib/sitemap-db";
+import { MAX_SITEMAP_PAGE, SITEMAP_PAGE_SIZE, sitemapLocation, sitemapXml } from "@/lib/sitemap";
 
-export const revalidate = 86400;
+export const dynamic = "force-dynamic";
 
-const PAGE_SIZE = 20000;
 const PUBLIC_PAGES = [
   "/", "/companies", "/contracts", "/predicted-expansion",
   "/predicted-contraction", "/locations", "/business-change", "/movements",
@@ -13,10 +13,6 @@ const PUBLIC_PAGES = [
 
 type SitemapEntry = { path: string; lastModified?: string | Date | null };
 type Params = { section: string; page: string };
-
-function escapeXml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-}
 
 function stamp(date: string | Date | null | undefined) {
   if (!date) return "";
@@ -42,13 +38,15 @@ export async function GET(_request: Request, { params }: { params: Promise<Param
   const match = /^(0|[1-9]\d*)\.xml$/.exec(rawPage);
   if (!match || (section !== "public" && !Object.hasOwn(SQL, section))) return new Response("Not found", { status: 404 });
   const page = Number(match[1]);
-  if (!Number.isSafeInteger(page) || page > 10000 || (section === "public" && page !== 0)) return new Response("Not found", { status: 404 });
+  if (!Number.isSafeInteger(page) || page > MAX_SITEMAP_PAGE || (section === "public" && page !== 0)) return new Response("Not found", { status: 404 });
 
   let entries: SitemapEntry[] = [];
   if (section === "public") entries = PUBLIC_PAGES.map(path => ({ path }));
   else {
     try {
-      const rows = await query<any>(SQL[section], [PAGE_SIZE, page * PAGE_SIZE]);
+      const rows = await querySitemap<{
+        slug?: string; updated_at?: string | Date | null; has_contracts?: boolean; state?: string; county?: string;
+      }>(SQL[section], [SITEMAP_PAGE_SIZE, page * SITEMAP_PAGE_SIZE], 5000);
       for (const row of rows) {
         const slug = String(row.slug || "");
         if (section === "companies" && /^[a-zA-Z0-9-]+$/.test(slug)) {
@@ -65,12 +63,14 @@ export async function GET(_request: Request, { params }: { params: Promise<Param
         }
       }
     } catch {
-      return new Response("Source index temporarily unavailable", { status: 503 });
+      console.warn(JSON.stringify({ event: "sitemap_child_unavailable", section, page }));
+      return new Response("Source index temporarily unavailable", {
+        status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "60" },
+      });
     }
     if (entries.length === 0) return new Response("Not found", { status: 404 });
   }
 
-  const base = publicAppUrl().replace(/\/$/, "");
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map(entry => `<url><loc>${escapeXml(base + entry.path)}</loc>${stamp(entry.lastModified)}</url>`).join("\n")}\n</urlset>`;
-  return new Response(body, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, s-maxage=3600" } });
+  const base = publicAppUrl();
+  return sitemapXml("urlset", entries.map(entry => `<url>${sitemapLocation(base, entry.path)}${stamp(entry.lastModified)}</url>`));
 }
