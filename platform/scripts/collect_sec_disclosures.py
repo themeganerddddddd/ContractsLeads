@@ -1,0 +1,80 @@
+"""Bounded official SEC index discovery; filing is not a completed transaction.
+
+Keep CIK/accession evidence, do not match issuer names automatically to our
+company records. Form D is an offering notice, not verified funds raised.
+"""
+from __future__ import annotations
+import json
+import re
+import time
+from datetime import date,timedelta
+from urllib.parse import quote
+import psycopg
+import requests
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from ingestion.config import Settings
+
+SOURCE="sec_public_discovery"
+FORMS={"D","D/A","8-K","8-K/A","S-1","S-1/A","F-1","F-1/A","10-K","10-Q","6-K"}
+BASE="https://www.sec.gov/Archives/"
+def index_url(day):
+    return BASE+f"edgar/daily-index/{day.year}/QTR{(day.month-1)//3+1}/master.{day:%Y%m%d}.idx"
+
+def parse_index(body):
+    if "CIK|Company Name|Form Type|Date Filed|Filename" not in body:
+        raise ValueError("SEC index format not recognized")
+    rows=[]
+    for line in body.splitlines():
+        parts=line.split("|")
+        if len(parts)!=5: continue
+        cik,name,form,day,file=parts
+        if form not in FORMS or not cik.isdigit() or not name.strip(): continue
+        if not re.fullmatch(r"edgar/data/[0-9]+/[0-9-]+\.txt",file): continue
+        try: filed=date.fromisoformat(day)
+        except ValueError: continue
+        if filed>date.today(): continue
+        accession=file.rsplit("/",1)[-1].removesuffix(".txt")
+        # Index entry itself is the original SEC filing record.
+        rows.append({"id":accession,"cik":cik.zfill(10),"name":name.strip()[:250],"form":form,"filed":filed.isoformat(),"source_url":BASE+quote(file,safe="/")})
+    return rows
+
+def main():
+    with psycopg.connect(Settings.from_env().database_url,row_factory=dict_row) as conn,requests.Session() as session:
+        conn.execute("""INSERT INTO data_sources(source_system,name,country_code,official_url,source_market,update_frequency)
+          VALUES (%s,'SEC EDGAR public filing index','US','https://www.sec.gov/search-filings','US_SEC','daily')
+          ON CONFLICT(source_system) DO NOTHING""",(SOURCE,))
+        conn.commit()
+        session.headers.update({"User-Agent":"FirmQuarry research support@firmquarry.com","Accept-Encoding":"gzip, deflate"})
+        collected=0
+        checked=0
+        for offset in range(1,8):
+            day=date.today()-timedelta(days=offset)
+            if day.weekday()>=5: continue
+            marker="index:"+day.isoformat()
+            if conn.execute("SELECT 1 FROM source_checkpoints WHERE source_system=%s AND checkpoint_key=%s AND status='success'",(SOURCE,marker)).fetchone(): continue
+            conn.commit()
+            response=session.get(index_url(day),timeout=(10,40))
+            time.sleep(1)
+            if response.status_code==404: continue
+            response.raise_for_status()
+            if len(response.content)>30_000_000: raise ValueError("SEC index exceeds download limit")
+            rows=parse_index(response.text)
+            if len(rows)>6000: raise ValueError("SEC daily index exceeds safety limit")
+            # bounded by daily actual disclosure counts; workflow preflight checks storage.
+            conn.cursor().executemany("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata,records_seen,records_written)
+              VALUES (%s,%s,'success',%s,1,1)
+              ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET metadata=EXCLUDED.metadata,updated_at=now()
+              WHERE source_checkpoints.metadata IS DISTINCT FROM EXCLUDED.metadata""",
+              [(SOURCE,"filing:"+row["id"],Jsonb(row)) for row in rows])
+            conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,records_seen,records_written)
+             VALUES (%s,%s,'success',%s,%s) ON CONFLICT DO NOTHING""",(SOURCE,marker,len(rows),len(rows)))
+            conn.commit()
+            collected+=len(rows);checked+=1
+        if checked:
+            conn.execute("""UPDATE data_sources SET last_attempt_at=now(),last_success_at=now(),quality_status='healthy',updated_at=now() WHERE source_system=%s""",(SOURCE,))
+            conn.commit()
+        print(json.dumps({"filings_collected":collected,"index_days_completed":checked}))
+    return 0
+if __name__=="__main__":
+    raise SystemExit(main())
