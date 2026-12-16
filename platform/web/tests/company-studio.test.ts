@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { SITEMAP_PAGE_SIZE } from "@/lib/sitemap";
 
 const root = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
@@ -30,8 +31,9 @@ describe("Company-first SEO and intelligence experience", () => {
   it("splits public SEO sitemaps into 20k-record partitions without indexing private pages", () => {
     const index = read("app/sitemap.xml/route.ts");
     const shard = read("app/sitemaps/[section]/[page]/route.ts");
-    expect(index).toContain("RECORDS_PER_SITEMAP = 20000");
-    expect(shard).toContain("PAGE_SIZE = 20000");
+    expect(SITEMAP_PAGE_SIZE).toBe(20_000);
+    expect(index).toContain("count / SITEMAP_PAGE_SIZE");
+    expect(shard).toContain("page * SITEMAP_PAGE_SIZE");
     expect(shard).toContain("has_contracts");
     expect(shard).not.toContain('"/account"');
     expect(shard).not.toContain('"/saved-searches"');
