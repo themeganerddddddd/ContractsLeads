@@ -1,6 +1,7 @@
 
 import {ResearchHome,type HomeSignal} from "@/components/ResearchHome";
 import {parsePredictionInput,searchPredictionCompanies,type PredictionCompanyRow} from "@/lib/company-intelligence";
+import {getResearchFreshness} from "@/lib/research-freshness";
 import {resolveViewer} from "@/lib/plan";
 type RawParams=Record<string,string|string[]|undefined>;
 export const dynamic="force-dynamic";
@@ -15,7 +16,7 @@ function signal(row:PredictionCompanyRow,type:HomeSignal["type"]):HomeSignal {
    score,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
 }
 export default async function WorkspacePage({searchParams}:{searchParams:Promise<RawParams>}){
- const raw=await searchParams;const values=parsePredictionInput(raw);
+ const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);const values=parsePredictionInput(raw);
  let signals:HomeSignal[]=[];let hasDatabase=false;let totals={expansion:0,contraction:0};
  if(process.env.DATABASE_URL)try{
    const viewer=await resolveViewer();
@@ -36,5 +37,5 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
    }
    hasDatabase=true;
  }catch{hasDatabase=false;}
- return <ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals}/>;
+ return <ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/>;
 }
