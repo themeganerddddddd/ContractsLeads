@@ -5,7 +5,8 @@ type Options = { agencies: string[]; subagencies: string[]; industries: Array<{ 
 function value(value: string | number | undefined): string | number { return value ?? ""; }
 
 export function SearchForm({ input, options }: { input: SearchInput; options: Options }) {
-  return <form className="search-panel" action="/search" method="get">
+  return <form className="search-panel" action={input.mode === "contracts" ? "/contracts" : "/search"} method="get">
+    {input.mode==="contracts"?<input type="hidden" name="view" value="archive"/>:null}
     <div className="mode-tabs" role="group" aria-label="Search mode">
       <label><input type="radio" name="mode" value="companies" defaultChecked={input.mode === "companies"} /> Companies</label>
       <label><input type="radio" name="mode" value="contracts" defaultChecked={input.mode === "contracts"} /> Contracts</label>
