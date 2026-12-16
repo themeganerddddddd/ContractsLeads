@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { query } from "@/lib/db";
-import { US_STATES } from "@/components/MarketFilterBar";
+import { US_STATES } from "@/lib/us-states";
 
 export const dynamic="force-dynamic";
 export const metadata={title:"US WARN notices and layoff announcements",description:"Research published US workforce reduction and closure notices by state, employer and date. Original state sources and coverage dates included.",alternates:{canonical:"/workforce-notices"}};
