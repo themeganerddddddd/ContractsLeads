@@ -151,3 +151,14 @@
 .fq-pitchbook-intro:not(:has(.fq-pitchbook-snapshot)){grid-template-columns:1fr}
 .fq-company-contacts:empty{display:none}
 @media(max-width:850px){.fq-warn-panel{flex-wrap:wrap}.fq-warn-panel>a{margin-left:50px;align-self:flex-start}}
+
+/* Research workspace: restrained, readable, evidence-first layout. */
+.bc-desk .bc-desk-heading h1{font-size:clamp(28px,3vw,42px);letter-spacing:-.045em;line-height:1.12}
+.bc-desk .bc-desk-stats>div{min-width:0}
+.bc-desk .bc-desk-stats strong a{font-size:15px;color:#0a777a;text-decoration:none}
+.bc-desk .bc-home-signal{min-height:68px}
+.bc-desk .bc-home-signal small{line-height:1.5}
+.bc-desk .bc-desk-card,.bc-desk .bc-desk-main{box-shadow:none}
+.fq-contact-availability{margin:0;padding:10px 0;color:#526f7a;font-size:13px;line-height:1.5}
+.fq-contact-availability a{color:#0a777a;font-weight:650}
+@media(max-width:720px){.bc-desk .bc-desk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-desk .bc-home-signal{min-height:64px}}
