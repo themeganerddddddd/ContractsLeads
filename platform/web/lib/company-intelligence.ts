@@ -226,11 +226,11 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
     (array_agg(data_sufficiency ORDER BY as_of_date DESC) FILTER (WHERE assessment_type='relocation'))[1] AS relocation_sufficiency,
     (array_agg(components ORDER BY as_of_date DESC) FILTER (WHERE assessment_type='relocation'))[1] AS relocation_components,
     (array_agg(explanation ORDER BY as_of_date DESC) FILTER (WHERE assessment_type='relocation'))[1] AS relocation_explanation,
-    max(score) FILTER (WHERE assessment_type IN ('contraction','closure_distress')) AS contraction_score,
-    max(as_of_date) FILTER (WHERE assessment_type IN ('contraction','closure_distress')) AS contraction_date,
-    (array_agg(data_sufficiency ORDER BY as_of_date DESC) FILTER (WHERE assessment_type IN ('contraction','closure_distress')))[1] AS contraction_sufficiency,
-    (array_agg(components ORDER BY as_of_date DESC) FILTER (WHERE assessment_type IN ('contraction','closure_distress')))[1] AS contraction_components,
-    (array_agg(explanation ORDER BY as_of_date DESC) FILTER (WHERE assessment_type IN ('contraction','closure_distress')))[1] AS contraction_explanation
+    (array_agg(score ORDER BY as_of_date DESC,score DESC NULLS LAST,assessment_type) FILTER (WHERE assessment_type IN ('contraction','closure_distress') AND score IS NOT NULL))[1] AS contraction_score,
+    max(as_of_date) FILTER (WHERE assessment_type IN ('contraction','closure_distress') AND score IS NOT NULL) AS contraction_date,
+    (array_agg(data_sufficiency ORDER BY as_of_date DESC,score DESC NULLS LAST,assessment_type) FILTER (WHERE assessment_type IN ('contraction','closure_distress') AND score IS NOT NULL))[1] AS contraction_sufficiency,
+    (array_agg(components ORDER BY as_of_date DESC,score DESC NULLS LAST,assessment_type) FILTER (WHERE assessment_type IN ('contraction','closure_distress') AND score IS NOT NULL))[1] AS contraction_components,
+    (array_agg(explanation ORDER BY as_of_date DESC,score DESC NULLS LAST,assessment_type) FILTER (WHERE assessment_type IN ('contraction','closure_distress') AND score IS NOT NULL))[1] AS contraction_explanation
   FROM latest_assessments GROUP BY company_id
 ), latest_change AS MATERIALIZED (
   SELECT DISTINCT ON (company_id) company_id,assessment_type,as_of_date,score,data_sufficiency,components,explanation
@@ -309,6 +309,8 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
     OR COALESCE(ga.has_positive_process,false) OR COALESCE(ea.has_operating_location,false)
     OR COALESCE(sl.has_license,false) OR COALESCE(sr.has_registration,false)
     OR sc.company_id IS NOT NULL
+    OR wa.company_id IS NOT NULL
+    OR lc.score IS NOT NULL
     OR EXISTS (SELECT 1 FROM company_watches w WHERE w.company_id=c.id)
   )
 )`;
