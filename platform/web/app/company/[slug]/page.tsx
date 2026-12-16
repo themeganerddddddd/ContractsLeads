@@ -219,7 +219,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
             {company.first_seen || company.last_seen ? <div><dt>First / latest observed</dt><dd>{company.first_seen?dateLabel(company.first_seen):"—"} — {company.last_seen?dateLabel(company.last_seen):"—"}</dd></div>:null}
           </dl></div>
           <CompanyContactsCard companyName={company.canonical_name} uei={company.uei} website={company.website} />
-          {!hasContacts?<p className="fq-contact-availability">No verified public professional contact is available yet.{company.website && /^https:\/\//i.test(company.website) ? <> <a href={company.website} target="_blank" rel="noopener noreferrer">Visit company website ↗</a></>:null}</p>:null}
+          {!hasContacts?<p className="fq-contact-availability">No verified public professional contact is available yet.{company.website && /^https:\/\//i.test(company.website) ? <> <a href={company.website} target="_blank" rel="noopener noreferrer">Visit company website ↗</a></>:null}{company.uei && /^[A-Z0-9]{12}$/i.test(company.uei) ? <> · <a href={`https://sam.gov/entity/${encodeURIComponent(company.uei)}/coreData`} target="_blank" rel="noopener noreferrer">Look up official SAM.gov record ↗</a></>:null}</p>:null}
         </div>
         {hasSnapshot?<aside className="fq-pitchbook-snapshot" aria-label="Company snapshot">
            <div className="fq-pitchbook-snapshot-heading"><span className="eyebrow">RESEARCH SNAPSHOT</span><h2>At a glance</h2></div>
