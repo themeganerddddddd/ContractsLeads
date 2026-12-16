@@ -16,12 +16,13 @@ function signal(row:PredictionCompanyRow,type:HomeSignal["type"]):HomeSignal {
 }
 export default async function WorkspacePage({searchParams}:{searchParams:Promise<RawParams>}){
  const raw=await searchParams;const values=parsePredictionInput(raw);
- let signals:HomeSignal[]=[];let hasDatabase=false;
+ let signals:HomeSignal[]=[];let hasDatabase=false;let totals={expansion:0,contraction:0};
  if(process.env.DATABASE_URL)try{
    const viewer=await resolveViewer();
    const [expansion,contraction]=await Promise.all([
-    searchPredictionCompanies("expansion",values,viewer.plan,viewer.userId),
-    searchPredictionCompanies("contraction",values,viewer.plan,viewer.userId)]);
+    searchPredictionCompanies("expansion",{...values,page:1},viewer.plan,viewer.userId),
+    searchPredictionCompanies("contraction",{...values,page:1},viewer.plan,viewer.userId)]);
+   totals={expansion:expansion.visibleTotal,contraction:contraction.visibleTotal};
    signals=[...expansion.rows.map(r=>signal(r,"expansion")),...contraction.rows.map(r=>signal(r,"contraction"))];
    // Attraction considers companies outside the target, but only with a supported destination.
    // This is a bounded first-page research sample, not an exhaustive national candidate universe.
@@ -35,5 +36,5 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
    }
    hasDatabase=true;
  }catch{hasDatabase=false;}
- return <ResearchHome values={values} signals={signals} hasDatabase={hasDatabase}/>;
+ return <ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals}/>;
 }
