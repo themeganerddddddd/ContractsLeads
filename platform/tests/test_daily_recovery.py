@@ -29,6 +29,7 @@ def test_recovery_runs_only_on_main_push_or_scheduled_manual_runs():
     workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/platform-data-recovery.yml").read_text()
     assert "branches: [main]" in workflow
     assert "production-procurement-ingestion" in workflow
-    assert "1250000000" in workflow
+    assert "50000000000" in workflow
+    assert 'DATABASE_CAPACITY_CRITICAL_FRACTION: "0.90"' in workflow
     assert "recover_daily_data preflight" in workflow
     assert "recover_daily_data catchup" in workflow
