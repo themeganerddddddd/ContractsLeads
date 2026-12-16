@@ -2174,6 +2174,18 @@ body{overflow-x:hidden}
 .auth-unavailable{margin:22px 0;padding:14px;border:1px solid #dbc99d;border-radius:var(--radius-sm);background:#fff9eb}
 .auth-unavailable p{margin:4px 0 0;color:#665127;font-size:12px}
 .auth-card>small,.auth-card>.text-action{display:block;margin-top:18px;color:var(--muted)}
+.email-auth-form{display:grid;gap:12px;margin:16px 0}
+.email-auth-form label{display:grid;gap:5px;font-weight:650;color:var(--navy)}
+.email-auth-form input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400}
+.email-auth-form input:focus-visible,.email-auth-details summary:focus-visible,.account-security summary:focus-visible{outline:2px solid #3469ae;outline-offset:3px}
+.email-auth-form small{color:var(--muted)}
+.email-auth-form .button{justify-self:start}
+.email-auth-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
+.email-auth-details,.account-security details{margin-top:12px;border-top:1px solid var(--line);padding:12px 0 0}
+.email-auth-details summary,.account-security summary{cursor:pointer;font-weight:650;color:var(--navy)}
+.account-security{margin-top:22px;max-width:580px}
+.auth-feedback{margin:0;color:var(--navy)}
+.auth-feedback[role="alert"],.auth-danger{color:#9b252b}
 
 .account-shell{max-width:1000px;margin:0 auto}
 .account-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}

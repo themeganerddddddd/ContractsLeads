@@ -1,7 +1,9 @@
 import Link from "next/link";
 
 import { ProviderSignInButton } from "@/components/ProviderSignInButton";
-import { authProviderAvailability } from "@/lib/config";
+import { EmailAuthForm } from "@/components/EmailAuthForm";
+import { safeAuthNext } from "@/lib/auth-navigation";
+import { authProviderAvailability, emailAuthEnabled, magicLinkEnabled } from "@/lib/config";
 
 type RawParams = Record<string, string | string[] | undefined>;
 
@@ -10,22 +12,16 @@ export const metadata = {
   description: "Sign in to FirmQuarry to save, track, subscribe, and manage your account.",
 };
 
-function safeNext(value: string | string[] | undefined) {
-  const next = Array.isArray(value) ? value[0] : value;
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
-    ? next
-    : "/companies";
-}
-
 export default async function SignInPage({
   searchParams,
 }: {
   searchParams: Promise<RawParams>;
 }) {
   const raw = await searchParams;
-  const callbackUrl = safeNext(raw.next);
+  const callbackUrl = safeAuthNext(raw.next);
   const providers = authProviderAvailability();
-  const anyProvider = providers.google || providers.github;
+  const email = emailAuthEnabled();
+  const anyProvider = providers.google || providers.github || email;
   return (
     <section className="auth-shell">
       <div className="auth-card">
@@ -47,6 +43,14 @@ export default async function SignInPage({
             <ProviderSignInButton provider="github" callbackUrl={callbackUrl} />
           ) : null}
         </div>
+        {raw.password === "reset" ? <p role="status">Password reset. Sign in with your new password.</p> : null}
+        {raw.account === "deleted" ? <p role="status">Your FirmQuarry account was deleted.</p> : null}
+        {raw.error === "OAuthAccountNotLinked" ? <p role="alert">Sign in with the method you already use, then manage sign-in methods from your account.</p> : null}
+        {email ? <>
+          <EmailAuthForm mode="login" next={callbackUrl} />
+          <div className="email-auth-links"><Link href="/sign-up">Create a FirmQuarry account</Link><Link href="/forgot-password">Forgot password?</Link></div>
+          {magicLinkEnabled() ? <details className="email-auth-details"><summary>Sign in with an email link</summary><EmailAuthForm mode="request-magic" /></details> : null}
+        </> : null}
         {!anyProvider ? (
           <div className="auth-unavailable">
             <strong>Sign-in is not configured yet.</strong>

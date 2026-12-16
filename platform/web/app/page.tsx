@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ProviderSignInButton } from "@/components/ProviderSignInButton";
-import { authProviderAvailability } from "@/lib/config";
+import { authProviderAvailability, emailAuthEnabled } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -37,7 +37,8 @@ const capabilities = [
 
 export default function LandingPage() {
   const providers = authProviderAvailability();
-  const signInAvailable = providers.google || providers.github;
+  const email = emailAuthEnabled();
+  const signInAvailable = providers.google || providers.github || email;
 
   return (
     <div className="fq-landing">
@@ -68,12 +69,13 @@ export default function LandingPage() {
             <div className="fq-signin-options">
               {providers.google ? <ProviderSignInButton provider="google" callbackUrl="/workspace" /> : null}
               {providers.github ? <ProviderSignInButton provider="github" callbackUrl="/workspace" /> : null}
+              {email ? <Link className="provider-button" href="/sign-in?next=/workspace">Sign in with email</Link> : null}
               {!signInAvailable ? (
                 <div className="fq-signin-pending">Account sign-in is being prepared. You can explore public company research right now without an account.</div>
               ) : null}
             </div>
             <Link className="fq-signin-guest" href="/companies">Continue without signing in <span aria-hidden="true">↗</span></Link>
-            <div className="fq-signin-foot">New to FirmQuarry? <Link href="/pricing">View pricing plans</Link>.</div>
+            <div className="fq-signin-foot">New to FirmQuarry? {email ? <Link href="/sign-up">Create an account</Link> : <Link href="/pricing">View pricing plans</Link>}.</div>
           </aside>
         </div>
         <div className="fq-hero-index" aria-hidden="true"><span>EXPANSION INTELLIGENCE</span><span>RETENTION SIGNALS</span><span>DOCUMENTED MOVES</span><span>SOURCE-BACKED RESEARCH</span></div>

@@ -47,6 +47,9 @@ export async function POST(request: Request) {
     }
     return await withTransaction(async (db) => {
       await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`stripe-checkout:${userId}`]);
+      if (!(await db.query("SELECT 1 FROM users WHERE id = $1", [userId])).rowCount) {
+        return Response.json({ error: "Sign in required" }, { status: 401 });
+      }
       const existing = await db.query<{ customer_id: string }>(
         "SELECT customer_id FROM stripe_customers WHERE user_id = $1 AND livemode = $2",
         [userId, live],

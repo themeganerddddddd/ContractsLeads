@@ -19,3 +19,4 @@
 \ir migrations/0016_businesscurrent_retention.sql
 \ir migrations/0017_firmquarry_auth.sql
 \ir migrations/0018_firmquarry_stripe_customers.sql
+\ir migrations/0019_firmquarry_email_accounts.sql

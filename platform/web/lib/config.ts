@@ -34,9 +34,9 @@ export function validateRuntimeConfig(
   }
   if (env.AUTH_ENABLED === "true") {
     const providers = authProviderAvailability(env);
-    if (!providers.google && !providers.github) {
+    if (!providers.google && !providers.github && !emailAuthEnabled(env)) {
       throw new Error(
-        "Enabled authentication requires a complete Google or GitHub provider configuration",
+        "Enabled authentication requires a complete Google or GitHub provider configuration or enabled email authentication",
       );
     }
   }
@@ -91,6 +91,15 @@ export function stripeModeMatchesKey(env: RuntimeEnvironment = process.env): boo
 
 export function authEnabled(env: RuntimeEnvironment = process.env): boolean {
   return env.AUTH_ENABLED === "true";
+}
+
+export function emailAuthEnabled(env: RuntimeEnvironment = process.env): boolean {
+  return authEnabled(env) && env.AUTH_EMAIL_ENABLED === "true" &&
+    Boolean(env.AUTH_EMAIL_FROM?.trim() && (env.AUTH_RESEND_API_KEY?.trim() || env.RESEND_API_KEY?.trim()));
+}
+
+export function magicLinkEnabled(env: RuntimeEnvironment = process.env): boolean {
+  return emailAuthEnabled(env) && env.AUTH_MAGIC_LINK_ENABLED === "true";
 }
 
 export function authProviderAvailability(
