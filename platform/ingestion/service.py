@@ -158,6 +158,11 @@ class IngestionService:
             raise ValueError("end date must be on or after start date")
         return self._run(start, end, "last_modified_date", "usaspending", max_records=max_records)
 
+    def recovery_sample(self, day: date, max_records: int = 100) -> dict:
+        """Import a small recent sample without advancing the complete-sync checkpoint."""
+        return self._run(day, day, "last_modified_date", "usaspending_recovery_sample",
+                         max_records=max(1, min(max_records, 100)))
+
     def reconcile(
         self,
         days: int,
