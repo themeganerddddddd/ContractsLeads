@@ -7,10 +7,10 @@ function value(value: string | number | undefined): string | number { return val
 export function SearchForm({ input, options }: { input: SearchInput; options: Options }) {
   return <form className="search-panel" action={input.mode === "contracts" ? "/contracts" : "/search"} method="get">
     {input.mode==="contracts"?<input type="hidden" name="view" value="archive"/>:null}
-    <div className="mode-tabs" role="group" aria-label="Search mode">
+    {input.mode==="contracts"?<input type="hidden" name="mode" value="contracts"/>:<div className="mode-tabs" role="group" aria-label="Search mode">
       <label><input type="radio" name="mode" value="companies" defaultChecked={input.mode === "companies"} /> Companies</label>
       <label><input type="radio" name="mode" value="contracts" defaultChecked={input.mode === "contracts"} /> Contracts</label>
-    </div>
+    </div>}
     <div className="query-row"><label><span>Search</span><input name="q" defaultValue={value(input.q)} placeholder="Company, description, award ID, buyer, classification…" /></label><label className="country-control"><span>Market / source</span><select name="market" defaultValue={input.market}><option value="US_FEDERAL">U.S. federal · USAspending</option><option value="UK_FTS">United Kingdom · Find a Tender</option><option value="EU_TED">European procurement · TED</option></select></label><button className="button primary" type="submit">Search database</button></div>
     {input.market === "US_FEDERAL" ? <div className="filter-grid">
       <fieldset><legend>Company / recipient location</legend><div className="field-row">
