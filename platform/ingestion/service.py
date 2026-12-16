@@ -119,6 +119,8 @@ class IngestionService:
                     if len(batch) >= self.batch_size:
                         self._write_batch(batch, stats, errors)
                         batch = []
+                except CapacityStop:
+                    raise
                 except Exception as exc:
                     stats["failed"] += 1
                     if len(errors) < 20:
