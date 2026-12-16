@@ -10,14 +10,14 @@ describe("FirmQuarry public product", () => {
     const layout = read("app/layout.tsx");
     const header = read("components/Header.tsx");
     expect(layout).toContain("FirmQuarry — Business change intelligence, nationwide");
-    for (const label of ["Overview", "Expansion Intelligence", "Retention Intelligence", "Companies", "Locations", "Government Contracts"]) {
+    for (const label of ["Overview", "Expansion", "Retention", "Companies", "Government Contracts", "My Portfolio"]) {
       expect(header).toContain(`\"${label}\"`);
     }
-    for (const label of ["Government Business", "Industries", "Agencies", "Saved", "Alerts", "Coverage", "Methodology"]) {
+    for (const label of ["Locations", "Industries", "Agencies", "Saved", "Alerts", "Coverage", "Methodology"]) {
       expect(header).toContain(`\"${label}\"`);
     }
     expect(header).toContain("My Account");
-    expect(header).toContain("Observed moves");
+    expect(header).toContain("Documented moves");
     expect(header).not.toContain('["Movement Intelligence", "/predicted-moves"]');
     expect(header).toContain("Help &amp; Feedback");
     expect(header).not.toContain('["Plans", "/pricing"]');

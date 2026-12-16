@@ -43,7 +43,11 @@ def test_manual_gate_uses_secret_without_printing_it_and_runs_bounded_sources_in
     assert "materialize-discoveries --limit 1000" in workflow
     assert "cat \"$RUNNER_TEMP/company-intelligence-failures.txt\"" in workflow
     assert "echo \"$PLATFORM_DATABASE_DIRECT_URL\"" not in workflow
-    assert 'DATABASE_CAPACITY_BYTES: "1000000000"' in workflow
+    assert "DATABASE_CAPACITY_BYTES: ${{ inputs.capacity_bytes || vars.FIRMQUARRY_DATABASE_CAPACITY_BYTES }}" in workflow
+    assert 'if size >= cap * 0.90:' in workflow
+    assert 'pg_database_size(current_database())' in workflow
+    assert 'python -m ingestion sync --start "$day" --end "$day" --limit 100' in workflow
+    assert 'recovery-probe' in workflow
 
 
 def test_materialization_has_a_non_alerting_cli_entry_point():

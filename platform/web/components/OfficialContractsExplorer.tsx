@@ -33,7 +33,7 @@ export async function OfficialContractsExplorer({ searchParams = {}, compact = f
       <div>
         <p className="studio-section-label">PUBLIC SOURCE / USAspending.gov</p>
         <h2>{compact ? "Current federal award activity" : "Browse U.S. federal contract records"}</h2>
-        <p>Direct official-source data. Limited to the past 12 months of modified federal contract awards, refreshed through a 15-minute cache. These are award values, not company revenue or expansion forecasts.</p>
+        <p>Recent award modifications directly from USAspending, with a 15-minute cache. Reported award amounts are not company revenue or investment. Select a recipient to search company profiles.</p>
       </div>
       <a href="https://www.usaspending.gov/search" target="_blank" rel="noreferrer">Open USAspending ↗</a>
     </div>
@@ -42,14 +42,14 @@ export async function OfficialContractsExplorer({ searchParams = {}, compact = f
       <div><input id="official-recipient" name="recipient" defaultValue={recipient} placeholder="Search a federal contractor" /><button className="button primary" type="submit">Search awards</button><Link className="button secondary" href={base}>Clear</Link></div>
     </form> : null}
     {!result
-      ? <div className="official-source-note"><strong>Official contract feed is currently unavailable.</strong><p>The source request could not be completed. The separately labeled, previously collected local archive remains available below.</p></div>
+      ? <div className="official-source-note"><strong>Official contract feed is currently unavailable.</strong><p>The source request could not be completed. Try the historical database for previously collected records.</p></div>
       : result.awards.length
         ? <>
           <div className="official-source-table-wrap"><table className="data-table official-source-table">
             <thead><tr><th>Last modified</th><th>Recipient / contract</th><th>Awarding agency</th><th className="numeric">Reported award amount</th><th>Source</th></tr></thead>
             <tbody>{result.awards.map(award => <tr key={award.internalId}>
               <td>{dateLabel(award.modified)}</td>
-              <td><strong>{award.recipient}</strong><small>{award.description || award.awardId}</small></td>
+              <td><Link className="primary-cell" href={`/companies?q=${encodeURIComponent(award.recipient)}`}>{award.recipient}</Link><small>{award.description || award.awardId}</small></td>
               <td>{award.agency}</td>
               <td className="numeric">{compactMoney(award.amount)}</td>
               <td><a target="_blank" rel="noreferrer" href={award.sourceUrl}>Official record ↗</a></td>
@@ -64,6 +64,6 @@ export async function OfficialContractsExplorer({ searchParams = {}, compact = f
         : <div className="empty-panel"><strong>No matching public federal awards in the last 12 months.</strong><p>Try a different recipient name.</p></div>}
     {!result && !compact ? <OfflineRecordsExplorer compact showCompanies={false} /> : null}
     {result && !compact ? <p className="offline-footnote">You can also <Link href="/public-records">browse previously collected records</Link> when the live source is unavailable.</p> : null}
-    <p className="official-source-disclaimer"><strong>Limited public-source mode.</strong> Company profiles, complete histories, watchlists and expansion/retention assessments require the FirmQuarry PostgreSQL database. This feed is a separate direct-source view, not a substitute.</p>
+    <p className="official-source-disclaimer"><strong>Limited public-source mode.</strong> The direct feed and historical company database have different update schedules. <Link href="/contracts?view=archive">Explore historical contracts</Link>.</p>
   </section>;
 }

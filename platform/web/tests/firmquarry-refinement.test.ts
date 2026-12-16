@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { marketHref } from "@/lib/market-filters";
 import { parsePredictionInput } from "@/lib/company-screener-input";
 
 const root = resolve(import.meta.dirname, "..");
@@ -31,6 +32,13 @@ describe("FirmQuarry company research refinements", () => {
     const sql = read("lib/company-intelligence.ts");
     expect(sql).toContain("cp.probability IS NOT NULL AND cp.data_sufficiency");
     expect(sql).toContain('if (input.horizon) filters.add');
+  });
+  it("preserves explicit six-month filters when navigating between screeners", () => {
+    const filters = parsePredictionInput({ state: "MD", recency: "180", horizon: "180" });
+    expect(marketHref("/predicted-contraction", filters)).toBe("/predicted-contraction?state=MD&recency=180&horizon=180");
+    const sql = read("lib/company-intelligence.ts");
+    expect(sql).toContain("CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END");
+    expect(sql).toContain("OR wa.company_id IS NOT NULL");
   });
   it("focuses company dossiers by the originating intelligence category and hides irrelevant categories", () => {
     const table = read("components/PredictionScreener.tsx");

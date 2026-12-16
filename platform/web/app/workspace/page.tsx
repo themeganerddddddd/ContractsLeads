@@ -1,6 +1,10 @@
 
+import {Suspense} from "react";
+import {OfficialContractsExplorer} from "@/components/OfficialContractsExplorer";
+import {assessProcurementMomentum} from "@/lib/procurement-baseline";
 import {ResearchHome,type HomeSignal} from "@/components/ResearchHome";
 import {parsePredictionInput,searchPredictionCompanies,type PredictionCompanyRow} from "@/lib/company-intelligence";
+import {getResearchFreshness} from "@/lib/research-freshness";
 import {resolveViewer} from "@/lib/plan";
 type RawParams=Record<string,string|string[]|undefined>;
 export const dynamic="force-dynamic";
@@ -10,30 +14,33 @@ function signal(row:PredictionCompanyRow,type:HomeSignal["type"]):HomeSignal {
  const score=type==="expansion"?row.expansion_score:type==="movement"?row.relocation_score:row.contraction_score;
  const date=type==="expansion"?row.expansion_date:type==="movement"?row.relocation_date:row.contraction_date;
  const validated=row.probability_eligible===true && row.model_status==="active" && row.prediction_sufficiency==="sufficient" && row.probability!=null;
+ const momentum=assessProcurementMomentum({current:row.obligations_12m,annualBaseline:row.obligations_baseline_annual,baselineSupported:row.baseline_supported});
+ const cue=type==="contraction"&&row.warn_notice_count_24m>0?"Official workforce notice":type==="contraction"&&row.has_confirmed_contraction?"Documented contraction":type==="expansion"&&momentum.status==="above"?"Above-normal contracts":type==="contraction"&&momentum.status==="below"?"Below-normal contracts":null;
  return {id:row.id,name:row.canonical_name,slug:row.slug,sector:row.industry_name||"Industry not reported",location:row.location_label||"Not reported",
-   observedState:row.location_state||"",observedCounty:row.location_county||"",signalDate:date||"",
-   score,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
+   observedState:row.location_state||"",observedCounty:row.location_county||"",signalDate:row.evidence_date||date||"",
+   score,cue,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
 }
 export default async function WorkspacePage({searchParams}:{searchParams:Promise<RawParams>}){
- const raw=await searchParams;const values=parsePredictionInput(raw);
- let signals:HomeSignal[]=[];let hasDatabase=false;
+ const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);const values=parsePredictionInput(raw);
+ let signals:HomeSignal[]=[];let hasDatabase=false;let totals={expansion:0,contraction:0};
  if(process.env.DATABASE_URL)try{
    const viewer=await resolveViewer();
    const [expansion,contraction]=await Promise.all([
-    searchPredictionCompanies("expansion",values,viewer.plan,viewer.userId),
-    searchPredictionCompanies("contraction",values,viewer.plan,viewer.userId)]);
+    searchPredictionCompanies("expansion",{...values,page:1},viewer.plan,viewer.userId),
+    searchPredictionCompanies("contraction",{...values,page:1},viewer.plan,viewer.userId)]);
+   totals={expansion:expansion.visibleTotal,contraction:contraction.visibleTotal};
    signals=[...expansion.rows.map(r=>signal(r,"expansion")),...contraction.rows.map(r=>signal(r,"contraction"))];
    // Attraction considers companies outside the target, but only with a supported destination.
    // This is a bounded first-page research sample, not an exhaustive national candidate universe.
    if(values.state){
-     const national=await searchPredictionCompanies("expansion",{...values,state:undefined,county:undefined,page:1},viewer.plan,viewer.userId);
+     const national=await searchPredictionCompanies("expansion",{...values,state:undefined,county:undefined,city:undefined,page:1},viewer.plan,viewer.userId).catch(()=>null);
      const seen=new Set(signals.filter(s=>s.type==="expansion").map(s=>s.id));
-     for(const item of national.rows){
+     for(const item of national?.rows||[]){
        const prospect=signal(item,"expansion");
        if(prospect.verifiedDestination && !seen.has(prospect.id)){signals.push(prospect);seen.add(prospect.id);}
      }
    }
    hasDatabase=true;
  }catch{hasDatabase=false;}
- return <ResearchHome values={values} signals={signals} hasDatabase={hasDatabase}/>;
+ return <><ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/><Suspense fallback={<p className="fq-freshness-note">Loading recent official federal awards…</p>}><OfficialContractsExplorer compact/></Suspense></>;
 }

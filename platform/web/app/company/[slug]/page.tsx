@@ -195,8 +195,8 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     </section>
 
     <nav className="tabs company-profile-tabs studio-profile-tabs" aria-label="Company profile sections">
-      {hasContractBaseline?<a href="#contract-baseline">Contract Cycle</a>:null}
-      <a href="#overview">General Information</a>
+      <a href="#overview">Company information</a>
+      {hasContractBaseline?<a href="#contract-baseline">Contract cycle</a>:null}
       {hasContacts?<a href="#company-contacts">Contacts</a>:null}
       {snapshot?.warn_notice_count_24m ? <a href="#workforce-notices">WARN Notices</a>:null}
       {hasGeographicEvidence?<a href="#geo-outlook">Verified Destinations</a>:null}
@@ -206,12 +206,10 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {hasSourceDetails?<a href="#sources">Sources</a>:null}
     </nav>
 
-    {hasContractBaseline?<ProcurementBaselinePanel snapshot={snapshot} newWorkMarkets={data.newWorkMarkets || []} />:null}
-    <CompanyWarnNotice snapshot={snapshot} />
     <section id="overview" className="company-overview">
       <div className="fq-pitchbook-intro">
         <div className="fq-pitchbook-left">
-              <div className="company-facts"><h2>General information</h2><dl className="detail-grid">
+              <div className="company-facts"><h2>Company information</h2><dl className="detail-grid">
             <div><dt>Legal name</dt><dd>{company.legal_name}</dd></div>
             {company.industry_name?<div><dt>Industry</dt><dd>{company.industry_name}</dd></div>:null}
             {company.parent_company_name?<div><dt>Parent company</dt><dd>{company.parent_company_name}</dd></div>:null}
@@ -221,6 +219,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
             {company.first_seen || company.last_seen ? <div><dt>First / latest observed</dt><dd>{company.first_seen?dateLabel(company.first_seen):"—"} — {company.last_seen?dateLabel(company.last_seen):"—"}</dd></div>:null}
           </dl></div>
           <CompanyContactsCard companyName={company.canonical_name} uei={company.uei} website={company.website} />
+          {!hasContacts?<p className="fq-contact-availability">No verified public professional contact is available yet.{company.website && /^https:\/\//i.test(company.website) ? <> <a href={company.website} target="_blank" rel="noopener noreferrer">Visit company website ↗</a></>:null}{company.uei && /^[A-Z0-9]{12}$/i.test(company.uei) ? <> · <a href={`https://sam.gov/entity/${encodeURIComponent(company.uei)}/coreData`} target="_blank" rel="noopener noreferrer">Look up official SAM.gov record ↗</a></>:null}</p>:null}
         </div>
         {hasSnapshot?<aside className="fq-pitchbook-snapshot" aria-label="Company snapshot">
            <div className="fq-pitchbook-snapshot-heading"><span className="eyebrow">RESEARCH SNAPSHOT</span><h2>At a glance</h2></div>
@@ -240,6 +239,9 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {hasGeographicEvidence?<div id="geo-outlook"><CompanyGeographicOutlook company={company.canonical_name} focus={focus} visibleKinds={visibleKinds} expansion={{components:snapshot?.expansion_components,explanation:snapshot?.expansion_explanation,date:snapshot?.expansion_date,score:snapshot?.expansion_score}} relocation={{components:snapshot?.relocation_components,explanation:snapshot?.relocation_explanation,date:snapshot?.relocation_date,score:snapshot?.relocation_score}} contraction={{components:snapshot?.contraction_components,explanation:snapshot?.contraction_explanation,date:snapshot?.contraction_date,score:snapshot?.contraction_score}} /></div>:null}
 
     </section>
+
+    {hasContractBaseline?<ProcurementBaselinePanel snapshot={snapshot} newWorkMarkets={data.newWorkMarkets || []} />:null}
+    <CompanyWarnNotice snapshot={snapshot} />
 
     {hasLocations?<section className="section profile-section-group" id="locations-change">
       <div className="section-header"><div><p className="eyebrow">Company and locations stay distinct</p><h2>Supported locations &amp; events</h2><p>Operating locations require independent verification. Recipient addresses and contract work sites are not automatically company facilities.</p></div></div>

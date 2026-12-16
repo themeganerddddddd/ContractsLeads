@@ -15,6 +15,8 @@ import {
 import { compactMoney, dateLabel, reported } from "@/lib/format";
 import { assessProcurementMomentum } from "@/lib/procurement-baseline";
 import { marketHref, type MarketFilterValues } from "@/lib/market-filters";
+import { getResearchFreshness } from "@/lib/research-freshness";
+import { ResearchFreshnessNote } from "@/components/ResearchFreshnessNote";
 import { resolveViewer } from "@/lib/plan";
 
 type RawParams = Record<string,string|string[]|undefined>;
@@ -31,7 +33,7 @@ const CONTENT: Record<PredictionKind,Config> = {
     assessment:"relocation",signal:"Movement",
   },
   contraction: {
-    index:"03",title:"Retention Intelligence",headline:"Retention intelligence",
+    index:"02",title:"Retention Intelligence",headline:"Retention intelligence",
     purpose:"Prioritize retention outreach using supported contraction, closure and workforce-change indicators—not an isolated contract reduction.",
     assessment:"contraction",signal:"Retention",
   },
@@ -76,11 +78,11 @@ function RankedSignalsTable({kind,rows,page}:{kind:PredictionKind;rows:Predictio
   </section>;
   return <div className="terminal-table-scroll"><table className="terminal-table terminal-ranking-table">
     <thead><tr>
-      <th scope="col">Rank</th><th scope="col">Company</th><th scope="col">Industry</th><th scope="col">Observed geography</th>
+      <th scope="col">Rank</th><th scope="col">Company</th><th scope="col">Industry</th>
       <th scope="col">Contracts vs. normal</th>
       {kind==="contraction"?<th scope="col">WARN / retention alerts</th>:null}
       <th scope="col">Likelihood / indication</th><th scope="col">Key evidence</th>
-      <th scope="col">12M obligations</th><th scope="col">Last signal</th><th scope="col" aria-label="Open company"/>
+      <th scope="col">12M obligations</th><th scope="col">Latest evidence</th><th scope="col" aria-label="Open company"/>
     </tr></thead>
     <tbody>{rows.map((row,index)=>{
       const item=assessment(row,kind);
@@ -124,7 +126,7 @@ function RankedSignalsTable({kind,rows,page}:{kind:PredictionKind;rows:Predictio
         <td><strong className="terminal-evidence-label">{item.score == null && officialWorkforceCue ? (row.warn_notice_count_24m>0?"Official workforce notice":"Verified contraction") : item.score == null && procurementCue ? cueLabel : evidenceLabel(item.components)}</strong>
           <small>{item.explanation||(officialWorkforceCue?"Company-linked verified WARN, closure, or contraction evidence. Investigate locally." :procurementCue?cueExplanation:"Open company dossier for supporting sources.")}</small></td>
         <td className="terminal-money">{compactMoney(row.obligations_12m)}<small>Net in previous 12 months</small></td>
-        <td>{dateLabel(item.date || (procurementCue ? row.latest_transaction_date : null))}</td><td className="terminal-chevron"><Link href={`/company/${row.slug}?focus=${kind==="moves"?"relocation":kind}`} aria-label={`View ${row.canonical_name}`}>↗</Link></td>
+        <td>{dateLabel(row.evidence_date || item.date || (procurementCue ? row.latest_transaction_date : null))}</td><td className="terminal-chevron"><Link href={`/company/${row.slug}?focus=${kind==="moves"?"relocation":kind}`} aria-label={`View ${row.canonical_name}`}>↗</Link></td>
       </tr>;
     })}</tbody>
   </table></div>;
@@ -133,7 +135,7 @@ function RankedSignalsTable({kind,rows,page}:{kind:PredictionKind;rows:Predictio
 function Tabs({kind,values}:{kind:PredictionKind;values:MarketFilterValues}){
   const tabs: {kind:PredictionKind;href:string;label:string;index:string}[]=[
     {kind:"expansion",href:"/predicted-expansion",label:"Expansion intelligence",index:"01"},
-    {kind:"contraction",href:"/predicted-contraction",label:"Retention intelligence",index:"03"},
+    {kind:"contraction",href:"/predicted-contraction",label:"Retention intelligence",index:"02"},
   ];
   return <nav className="terminal-radar-tabs" aria-label="Intelligence categories">
     {tabs.map(t=><Link key={t.kind} href={marketHref(t.href,values)} className={kind===t.kind?"is-current":""}
@@ -148,7 +150,7 @@ function Tabs({kind,values}:{kind:PredictionKind;values:MarketFilterValues}){
 export async function PredictionScreener({kind,searchParams,dashboard=false}:{
   kind:PredictionKind;searchParams:Promise<RawParams>;dashboard?:boolean;
 }){
-  const raw=await searchParams;
+  const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);
   const input=parsePredictionInput(raw);
   const copy=CONTENT[kind];
   const path=kind==="expansion"?"/predicted-expansion":kind==="moves"?"/predicted-moves":"/predicted-contraction";
@@ -184,6 +186,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
       </div>
     </section> : null}
     <Tabs kind={kind} values={values}/>
+    <ResearchFreshnessNote freshness={freshness}/>
     <MarketFilterBar action={path} values={values} industries={industries} knownCounties={counties} otherStates={states} mode="radar" />
     <section className="terminal-result-pane">
       <div className="terminal-result-head">

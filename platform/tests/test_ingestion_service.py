@@ -194,3 +194,20 @@ def test_isolated_record_failure_marks_run_partial_and_keeps_good_records():
     assert repository.runs[-1]["status"] == "partial"
     assert len(repository.transactions) == 1
     assert repository.awards["CONT_AWD_DEMO"]["piid"] == "DEMO-1"
+
+
+def test_capacity_stop_aborts_ingestion_before_retrying_every_row():
+    from operations.capacity import CapacityStop
+    class StopGuard:
+        calls = 0
+        def check(self, **kwargs):
+            self.calls += 1
+            raise CapacityStop({"operation": "sync", "decision": "stop", "utilization_percent": 100})
+    guard = StopGuard()
+    repository = MemoryRepository()
+    result = IngestionService(repository, FakeClient([RAW] * 10), batch_size=2, capacity_guard=guard).sync(today=date(2026,10,12))
+    assert result["status"] == "controlled_stop"
+    assert result["received"] == 2
+    assert guard.calls == 1
+    assert not repository.transactions
+    assert repository.runs[-1]["status"] == "partial"
