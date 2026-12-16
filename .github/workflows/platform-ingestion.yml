@@ -14,10 +14,17 @@ on:
         options:
           - procurement-sync
           - company-intelligence-gate
+          - recovery-probe
       limit:
         description: "Bounded record limit per company-intelligence source"
         required: false
         default: "25"
+      capacity_bytes:
+        description: "Explicit storage budget in bytes for this run (or use FIRMQUARRY_DATABASE_CAPACITY_BYTES repository variable)"
+        required: false
+      sync_date:
+        description: "Single last-modified date for recovery probe (YYYY-MM-DD; defaults to yesterday UTC)"
+        required: false
       permit_since:
         description: "Montgomery County permit lower bound (YYYY-MM-DD)"
         required: false
@@ -32,11 +39,14 @@ concurrency:
 
 jobs:
   ingest:
-    if: ${{ github.event_name == 'schedule' || inputs.operation == 'procurement-sync' }}
+    if: ${{ inputs.operation == 'procurement-sync' || inputs.operation == 'recovery-probe' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       PLATFORM_DATABASE_DIRECT_URL: ${{ secrets.PLATFORM_DATABASE_DIRECT_URL }}
-      DATABASE_CAPACITY_BYTES: "1000000000"
+      DATABASE_CAPACITY_BYTES: ${{ inputs.capacity_bytes || vars.FIRMQUARRY_DATABASE_CAPACITY_BYTES }}
+      SYNC_DATE: ${{ inputs.sync_date }}
+      OPERATION: ${{ inputs.operation }}
       DATABASE_CAPACITY_WARNING_FRACTION: "0.60"
       DATABASE_CAPACITY_STOP_FRACTION: "0.72"
       DATABASE_CAPACITY_CRITICAL_FRACTION: "0.90"
@@ -47,9 +57,28 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: python -m pip install -r platform/requirements.txt
+      - name: Verify explicit budget and actual database size before writes
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          cap = int(os.environ.get("DATABASE_CAPACITY_BYTES") or 0)
+          if cap <= 0:
+              raise SystemExit("Set capacity_bytes or FIRMQUARRY_DATABASE_CAPACITY_BYTES to an approved storage budget.")
+          with psycopg.connect(os.environ["PLATFORM_DATABASE_DIRECT_URL"]) as conn:
+              size = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+          print(f"Database bytes: {size}; configured budget: {cap}")
+          if size >= cap * 0.90:
+              raise SystemExit("Storage safety threshold reached; no ingestion writes attempted.")
+          PY
       - run: python platform/scripts/manage_db.py migrate
       - working-directory: platform
-        run: python -m ingestion sync
+        run: |
+          if [ "$OPERATION" = recovery-probe ]; then
+            day="${SYNC_DATE:-$(date -u -d yesterday +%F)}"
+            python -m ingestion sync --start "$day" --end "$day" --limit 100
+          else
+            python -m ingestion sync
+          fi
 
   company-intelligence-gate:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'company-intelligence-gate' }}
