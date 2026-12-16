@@ -22,9 +22,10 @@ describe("Retention WARN sourcing and sparse-data company dossiers",()=>{
   expect(directory.indexOf("<th scope=\"col\">Contracts vs. normal</th>"))
    .toBeLessThan(directory.indexOf("<th scope=\"col\">Industry</th>"));
  });
- it("moves contract cycle above general facts and only renders source-backed sections",()=>{
+ it("puts company identity and contacts above contract cycle and only renders source-backed sections",()=>{
   const source=read("app/company/[slug]/page.tsx");
-  expect(source.indexOf("<ProcurementBaselinePanel")).toBeLessThan(source.indexOf('<section id="overview"'));
+  expect(source.indexOf('<section id="overview"')).toBeLessThan(source.indexOf("<ProcurementBaselinePanel"));
+  expect(source.indexOf("<CompanyContactsCard")).toBeLessThan(source.indexOf("<ProcurementBaselinePanel"));
   for(const gate of ["hasContractBaseline?","hasGeographicEvidence?","hasContacts?","hasLocations?","hasTimeline?","hasContracts?","hasSourceDetails?"]) expect(source).toContain(gate);
   expect(read("components/CompanyContactsCard.tsx")).toContain("if (!published) return null");
   expect(read("components/CompanyWarnNotice.tsx")).toContain("if(count<1)return null");
