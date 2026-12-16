@@ -33,3 +33,12 @@ def test_optout_wrong_uei_and_missing_public_flag_are_not_published():
 @pytest.mark.parametrize("value", ["javascript:alert(1)", "https://user:pass@example.com", "https://127.0.0.1", "https://example.com:1234", "bad site.com"])
 def test_website_validation(value):
     assert listed_website(value) is None
+
+
+def test_batch_matches_only_exact_requested_public_uei():
+    first = payload()["entityData"][0]
+    second = payload("Y","ABC123DEF457")["entityData"][0]
+    batch = {"entityData":[first,second]}
+    assert extract_public_profile(batch,UEI)["name"] == "Example Contact"
+    assert extract_public_profile(batch,"ABC123DEF457") == {"public_display":False}
+    assert extract_public_profile(batch,"ABC123DEF458") == {"public_display":False}

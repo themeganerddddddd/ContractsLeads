@@ -17,9 +17,10 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 SOURCE = "sam_public_entity"
-API = "https://api.sam.gov/entity-information/v2/entities"
+API = "https://api.sam.gov/entity-information/v3/entities"
 UEI = re.compile(r"^[A-Z0-9]{12}$")
 DAILY_LIMIT = 10
+BATCH_SIZE = 10
 
 
 def clean_text(value, limit=160):
@@ -47,10 +48,10 @@ def listed_website(value):
 def extract_public_profile(payload, uei):
     if not UEI.fullmatch(uei):
         raise ValueError("Invalid UEI")
-    if not isinstance(payload, dict) or not isinstance(payload.get("entityData"), list):
+    if not isinstance(payload, dict) or not isinstance(payload.get("entityData", payload.get("results")), list):
         raise ValueError("Invalid SAM entity response")
     matches = []
-    for record in payload["entityData"]:
+    for record in payload.get("entityData", payload.get("results", [])):
         registration = record.get("entityRegistration") or {}
         if registration.get("ueiSAM") != uei:
             continue
@@ -72,6 +73,13 @@ def extract_public_profile(payload, uei):
     return matches[0]
 
 
+def register_source(conn):
+    conn.execute("""INSERT INTO data_sources(source_system,name,country_code,official_url,source_market,update_frequency)
+        VALUES (%s,'SAM.gov public entity registration','US','https://sam.gov','US_SAM_ENTITY','daily')
+        ON CONFLICT(source_system) DO NOTHING""", (SOURCE,))
+    conn.commit()
+
+
 def main():
     key = os.getenv("SAM_PUBLIC_API_KEY", "").strip()
     if not key:
@@ -79,9 +87,11 @@ def main():
         return 0
     url = os.environ.get("PLATFORM_DATABASE_DIRECT_URL") or os.environ["DATABASE_URL"]
     with psycopg.connect(url, row_factory=dict_row) as conn, requests.Session() as session:
+        register_source(conn)
+        today = conn.execute("SELECT (now() AT TIME ZONE 'UTC')::date::text AS day").fetchone()["day"]
+        prefix = f"request:{today}:"
         used = conn.execute("""SELECT count(*) AS n FROM source_checkpoints
-            WHERE source_system=%s AND updated_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'""",
-                            (SOURCE,)).fetchone()["n"]
+            WHERE source_system=%s AND checkpoint_key LIKE %s""", (SOURCE, prefix+"%")).fetchone()["n"]
         remaining = max(0, DAILY_LIMIT - int(used))
         if remaining == 0:
             print("Public SAM daily request budget exhausted.")
@@ -93,39 +103,51 @@ def main():
               AND (p.updated_at IS NULL OR p.updated_at < now()-interval '30 days')
             GROUP BY upper(c.uei),p.updated_at
             ORDER BY p.updated_at NULLS FIRST, max(c.last_seen) DESC NULLS LAST, upper(c.uei)
-            LIMIT %s""", (SOURCE, remaining)).fetchall()
+            LIMIT %s""", (SOURCE, remaining * BATCH_SIZE)).fetchall()
         conn.commit()
         found = 0
         attempted = 0
-        for row in targets:
-            uei = row["uei"]
-            attempted += 1
-            # Reserve the daily slot before the request. Never log an exception
-            # or URL containing an API key.
-            conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,updated_at)
-                VALUES (%s,%s,'running',now())
-                ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET status='running',updated_at=now()""",
-                         (SOURCE, uei))
+        for offset in range(0, len(targets), BATCH_SIZE):
+            batch = [row["uei"] for row in targets[offset:offset+BATCH_SIZE]]
+            request_key = prefix+str(int(used)+attempted+1)
+            # Reserve one slot per actual HTTP request; concurrent invocations cannot reuse a slot.
+            reserved = conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status)
+                VALUES (%s,%s,'running') ON CONFLICT DO NOTHING RETURNING checkpoint_key""",
+                (SOURCE, request_key)).fetchone()
             conn.commit()
+            if not reserved:
+                print("SAM request budget already reserved by another run.")
+                return 0
+            attempted += 1
             try:
-                response = session.get(API, params={"api_key":key,"ueiSAM":uei,
-                    "includeSections":"entityRegistration,coreData,pointsOfContact"},
-                    timeout=(8, 25), allow_redirects=False)
+                response = session.get(API, params={"ueiSAM":"~".join(batch),
+                    "includeSections":"entityRegistration,coreData,pointsOfContact","page":0,"size":10},
+                    headers={"X-Api-Key":key,"Accept":"application/json"},
+                    timeout=(8, 35), allow_redirects=False)
                 if response.status_code != 200:
-                    raise ValueError(f"HTTP {response.status_code}")
-                profile = extract_public_profile(response.json(), uei)
+                    print(f"Public SAM returned HTTP {response.status_code}")
+                    raise ValueError("SAM request failed")
+                payload = response.json()
+                profiles = [(uei, extract_public_profile(payload, uei)) for uei in batch]
             except (requests.RequestException, ValueError, TypeError, AttributeError):
                 conn.execute("""UPDATE source_checkpoints SET status='failed',error_summary='Public SAM lookup failed'
-                    WHERE source_system=%s AND checkpoint_key=%s""", (SOURCE, uei))
+                    WHERE source_system=%s AND checkpoint_key=%s""", (SOURCE, request_key))
                 conn.commit()
                 print("Public SAM request failed; stopping to respect quota and source restrictions.")
                 return 2
-            conn.execute("""UPDATE source_checkpoints SET status='success',metadata=%s,
-                records_seen=1,records_written=%s,error_summary=NULL,updated_at=now()
-                WHERE source_system=%s AND checkpoint_key=%s""",
-                (Jsonb(profile), int(bool(profile.get("website") or profile.get("name"))), SOURCE, uei))
+            for uei, profile in profiles:
+                usable = int(bool(profile.get("website") or profile.get("name")))
+                conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata,records_seen,records_written,updated_at)
+                    VALUES (%s,%s,'success',%s,1,%s,now())
+                    ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET status='success',metadata=EXCLUDED.metadata,
+                    records_seen=1,records_written=EXCLUDED.records_written,error_summary=NULL,updated_at=now()""",
+                    (SOURCE, uei, Jsonb(profile), usable))
+                found += usable
+            conn.execute("""UPDATE source_checkpoints SET status='success',records_seen=%s,updated_at=now()
+                WHERE source_system=%s AND checkpoint_key=%s""", (len(batch), SOURCE, request_key))
+            conn.execute("""UPDATE data_sources SET last_attempt_at=now(),last_success_at=now(),
+                quality_status='healthy',updated_at=now() WHERE source_system=%s""", (SOURCE,))
             conn.commit()
-            found += int(bool(profile.get("website") or profile.get("name")))
         print(f"Public SAM entity requests: {attempted}; profiles with usable information: {found}")
     return 0
 

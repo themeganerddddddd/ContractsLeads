@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: [".github/workflows/platform-data-recovery.yml"]
   schedule:
-    - cron: "35 10 * * *"
+    - cron: "35 2,8,14,20 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,7 @@ jobs:
       DATABASE_CAPACITY_STOP_FRACTION: "0.72"
       DATABASE_CAPACITY_CRITICAL_FRACTION: "0.90"
       ALERT_EMAIL_ENABLED: "false"
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/platform
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -67,6 +68,12 @@ jobs:
         run: |
           python -m scripts.recover_daily_data preflight
           python -m scripts.sam_public_enrichment
+      - name: Refresh official procurement announcements
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m scripts.collect_official_announcements
       - name: Recover one contiguous historical day
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         working-directory: platform

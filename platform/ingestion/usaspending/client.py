@@ -17,9 +17,10 @@ FIELDS = [
 class USAspendingClient:
     """Transaction-level client; it never loops over a registry of known companies."""
 
-    def __init__(self, base_url: str = "https://api.usaspending.gov", page_limit: int = 100):
+    def __init__(self, base_url: str = "https://api.usaspending.gov", page_limit: int = 100, order: str = "asc"):
         self.url = f"{base_url.rstrip('/')}/api/v2/search/spending_by_transaction/"
         self.page_limit = page_limit
+        self.order = "desc" if order == "desc" else "asc"
         self.session = requests.Session()
         retry = Retry(total=4, backoff_factor=0.8, status_forcelist=(429, 500, 502, 503, 504), allowed_methods=("POST",))
         self.session.mount("https://", HTTPAdapter(max_retries=retry))
@@ -37,7 +38,7 @@ class USAspendingClient:
                 "page": page,
                 "limit": self.page_limit,
                 "sort": "Action Date",
-                "order": "asc",
+                "order": self.order,
             }
             response = self.session.post(self.url, json=payload, timeout=60)
             response.raise_for_status()

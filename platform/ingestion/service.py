@@ -161,7 +161,7 @@ class IngestionService:
     def recovery_sample(self, day: date, max_records: int = 100) -> dict:
         """Import a small recent sample without advancing the complete-sync checkpoint."""
         return self._run(day, day, "last_modified_date", "usaspending_recovery_sample",
-                         max_records=max(1, min(max_records, 100)))
+                         max_records=max(1, min(max_records, 500)))
 
     def reconcile(
         self,
