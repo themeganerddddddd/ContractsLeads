@@ -31,7 +31,7 @@ const CONTENT: Record<PredictionKind,Config> = {
     assessment:"relocation",signal:"Movement",
   },
   contraction: {
-    index:"03",title:"Retention Intelligence",headline:"Retention intelligence",
+    index:"02",title:"Retention Intelligence",headline:"Retention intelligence",
     purpose:"Prioritize retention outreach using supported contraction, closure and workforce-change indicators—not an isolated contract reduction.",
     assessment:"contraction",signal:"Retention",
   },
@@ -76,7 +76,7 @@ function RankedSignalsTable({kind,rows,page}:{kind:PredictionKind;rows:Predictio
   </section>;
   return <div className="terminal-table-scroll"><table className="terminal-table terminal-ranking-table">
     <thead><tr>
-      <th scope="col">Rank</th><th scope="col">Company</th><th scope="col">Industry</th><th scope="col">Observed geography</th>
+      <th scope="col">Rank</th><th scope="col">Company</th><th scope="col">Industry</th>
       <th scope="col">Contracts vs. normal</th>
       {kind==="contraction"?<th scope="col">WARN / retention alerts</th>:null}
       <th scope="col">Likelihood / indication</th><th scope="col">Key evidence</th>
@@ -133,7 +133,7 @@ function RankedSignalsTable({kind,rows,page}:{kind:PredictionKind;rows:Predictio
 function Tabs({kind,values}:{kind:PredictionKind;values:MarketFilterValues}){
   const tabs: {kind:PredictionKind;href:string;label:string;index:string}[]=[
     {kind:"expansion",href:"/predicted-expansion",label:"Expansion intelligence",index:"01"},
-    {kind:"contraction",href:"/predicted-contraction",label:"Retention intelligence",index:"03"},
+    {kind:"contraction",href:"/predicted-contraction",label:"Retention intelligence",index:"02"},
   ];
   return <nav className="terminal-radar-tabs" aria-label="Intelligence categories">
     {tabs.map(t=><Link key={t.kind} href={marketHref(t.href,values)} className={kind===t.kind?"is-current":""}
