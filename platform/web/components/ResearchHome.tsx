@@ -1,46 +1,41 @@
-
-"use client";
 import Link from "next/link";
-import {useState} from "react";
-import {GeoMarketSelector} from "@/components/GeoMarketSelector";
-import {US_STATES} from "@/components/MarketFilterBar";
-import type {MarketFilterValues} from "@/lib/market-filters";
-import {marketHref} from "@/lib/market-filters";
+import { GeoMarketSelector } from "@/components/GeoMarketSelector";
+import { US_STATES } from "@/components/MarketFilterBar";
+import { dateLabel } from "@/lib/format";
+import { marketHref, type MarketFilterValues } from "@/lib/market-filters";
 
-export type HomeSignal={id:string;name:string;slug:string;sector:string;location:string;observedState:string;observedCounty:string;signalDate:string;score:string|null;probability:string|null;verifiedDestination:string|null;destinationState:string|null;type:"expansion"|"contraction"|"movement"};
-type Tab="Local expansion"|"Inbound attraction"|"Contraction risk";
-export function ResearchHome({values,signals,hasDatabase}:{values:MarketFilterValues;signals:HomeSignal[];hasDatabase:boolean}){
- const [tab,setTab]=useState<Tab>("Local expansion");
- const inScope=(r:HomeSignal)=>!values.state || (r.observedState===values.state && (!values.county||r.observedCounty.toLowerCase()===values.county.toLowerCase()));
- const local=signals.filter(r=>r.type==="expansion" && inScope(r));
- const inbound=signals.filter(r=>r.type==="expansion" && !inScope(r) && Boolean(r.verifiedDestination) && (!values.state||r.destinationState===values.state));
- const contraction=signals.filter(r=>r.type==="contraction"&&inScope(r));
- const rows=tab==="Local expansion"?local:tab==="Inbound attraction"?inbound:contraction;
- const stateName=US_STATES.find(([code])=>code===values.state)?.[1]||values.state;
- const target=values.county?values.county+", "+stateName:stateName||"United States";
- const path=tab==="Contraction risk"?"/predicted-contraction":tab==="Inbound attraction"?"/attraction":"/predicted-expansion";
- return <div className="bc-desk">
-  <div className="bc-desk-heading"><div><span className="bc-microcopy">YOUR RESEARCH WORKSPACE / MARKET INTELLIGENCE</span><h1>Good morning. <span>Your market, in focus.</span></h1><p>Follow companies, capital activity and documented change signals relevant to your target geography.</p></div><Link href="/companies" className="bc-outline-btn">Company search ↗</Link></div>
-  <GeoMarketSelector state={values.state} county={values.county} country={values.country}/>
-  <div className="bc-desk-stats">
-    <div><span>YOUR MARKET</span><strong>{target}</strong><small>Editable geographic focus</small></div>
-    <div><span>EXPANSION CANDIDATES</span><strong>{hasDatabase?local.length.toLocaleString():"—"}</strong><small>Matches in retrieved coverage</small></div>
-    <div><span>INBOUND ATTRACTION</span><strong>{hasDatabase?inbound.length.toLocaleString():"—"}</strong><small>Destination-supported matches</small></div>
-    <div><span>RETENTION SIGNALS</span><strong>{hasDatabase?contraction.length.toLocaleString():"—"}</strong><small>Matches in retrieved coverage</small></div>
+export type HomeSignal={id:string;name:string;slug:string;sector:string|null;location:string|null;date:string|null;score:string|null;probability:string|null;evidence:string;kind:"expansion"|"contraction"};
+
+function SignalFeed({title,description,rows,total,href}:{title:string;description:string;rows:HomeSignal[]|null;total:number|null;href:string}){
+  return <section className="fq-simple-feed">
+    <header><div><h2>{title}</h2><p>{description}</p></div><Link href={href}>View all →</Link></header>
+    {rows?.length?<ul className="fq-simple-rows">{rows.slice(0,5).map(row=><li key={row.id}><Link href={`/company/${row.slug}?focus=${row.kind}`}>
+      <div className="fq-simple-company"><strong>{row.name}</strong><small>{[row.sector,row.location].filter(Boolean).join(" · ")||"Company details"}</small></div>
+      <div className="fq-simple-evidence"><strong>{row.evidence}</strong><small>{row.probability!=null?`${Math.round(Number(row.probability)*100)}% validated model probability`:row.score!=null?`Evidence score ${Math.round(Number(row.score))}/100`:"Research cue"} · {row.date?dateLabel(row.date):"Evidence date unavailable"}</small></div><span aria-hidden="true">↗</span>
+    </Link></li>)}</ul>:<p className="fq-simple-empty">{rows===null?"This source is temporarily unavailable.":"No qualifying signals match this market. Broaden your geography or explore documented events."}</p>}
+    <footer>{total===null?"Coverage unavailable":`Showing ${Math.min(rows?.length||0,5)} of ${total.toLocaleString()} plan-visible matches`}</footer>
+  </section>
+}
+
+export function ResearchHome({values,expansion,retention,expansionTotal,retentionTotal}:{values:MarketFilterValues;expansion:HomeSignal[]|null;retention:HomeSignal[]|null;expansionTotal:number|null;retentionTotal:number|null}){
+  const stateName=US_STATES.find(([code])=>code===values.state)?.[1]||values.state;
+  const target=values.county?[values.county,stateName].filter(Boolean).join(", "):stateName|| (values.country&&values.country!=="US"?values.country:"United States");
+  const links={companies:marketHref("/companies",values),growth:marketHref("/predicted-expansion",values),risk:marketHref("/predicted-contraction",values),attraction:marketHref("/attraction",values)};
+  return <div className="fq-simple-workspace">
+    <header className="fq-simple-hero"><div><p className="eyebrow">Company intelligence</p><h1>Research your market.</h1><p>Find companies, identify business changes, and investigate the evidence behind each opportunity.</p></div><Link href={links.companies} className="button">Browse companies →</Link></header>
+    <GeoMarketSelector state={values.state} county={values.county} country={values.country}/>
+    <div className="fq-simple-tools" aria-label="Research tools">
+      <Link href={links.companies}><strong>Companies</strong><span>Profiles, locations and available contacts</span><b>→</b></Link>
+      <Link href="/deals"><strong>Recent contract awards</strong><span>Official procurement activity</span><b>→</b></Link>
+      <Link href="/business-change"><strong>Documented business changes</strong><span>Verified growth, closures and moves</span><b>→</b></Link>
+      <Link href={links.attraction}><strong>Attraction</strong><span>Explore supported destination evidence</span><b>→</b></Link>
+    </div>
+    <div className="fq-simple-section-heading"><div><p className="eyebrow">Selected market · {target}</p><h2>Latest available company signals</h2></div><Link href="/coverage">Data coverage ↗</Link></div>
+    <div className="fq-simple-feeds">
+      <SignalFeed title="Expansion" description="Companies with growth indicators to investigate." rows={expansion} total={expansionTotal} href={links.growth}/>
+      <SignalFeed title="Retention risk" description="Workforce notices and potential contraction indicators." rows={retention} total={retentionTotal} href={links.risk}/>
+    </div>
+    <p className="fq-simple-note">Dates refer to available qualifying evidence, not the time this page was loaded or a model refresh. Contract awards, workforce notices and company assessments have different source schedules. Evidence scores are not probabilities. <Link href="/methodology">How signals work</Link>.</p>
+    <section className="fq-simple-saved"><h2>Your research</h2><Link href="/tracked-companies">Tracked companies →</Link><Link href="/saved-searches">Saved searches →</Link><Link href="/alerts">Alerts →</Link></section>
   </div>
-  <div className="bc-desk-columns">
-   <section className="bc-desk-main"><div className="bc-panel-head"><div><span className="bc-microcopy">MARKET OPPORTUNITY</span><h2>Companies worth investigating</h2><p>Source-linked signals within your selected market. No inferred destinations are substituted.</p></div><Link href={marketHref(path,values)}>Open screener ↗</Link></div>
-    <div className="bc-segmented" role="group" aria-label="Opportunity category">{(["Local expansion","Inbound attraction","Contraction risk"] as Tab[]).map(t=><button key={t} aria-pressed={t===tab} type="button" className={t===tab?"is-selected":""} onClick={()=>setTab(t)}>{t}</button>)}</div>
-    {rows.length?<div className="bc-home-signal-rows">{rows.slice(0,7).map(row=><Link href={"/company/"+row.slug} key={row.type+row.id} className="bc-home-signal"><div className="bc-home-logo" aria-hidden="true">{row.name.split(" ").map(w=>w[0]).slice(0,2).join("")}</div><div><strong>{row.name}</strong><small>{row.sector} · {row.location}</small></div><div className="bc-signal-side">{row.probability?<strong>{Math.round(Number(row.probability)*100)}% validated</strong>:<strong>{row.score!=null?`Evidence ${Math.round(Number(row.score))}/100`:"Evidence not rated"}</strong>}<small>{row.signalDate||"Date not reported"}</small></div><span aria-hidden="true">↗</span></Link>)}</div>:
-    <div className="bc-empty-market"><strong>{hasDatabase?"No supported matches in the current view.":"Company intelligence is not currently connected."}</strong><p>{hasDatabase?"Broaden your market or open the screener. An empty result is not evidence that no activity occurred.":"The live PostgreSQL connection is required for ranked company opportunities. No fictional companies are displayed."}</p><Link href={marketHref(path,values)}>Open advanced search ↗</Link></div>}
-    <div className="bc-panel-bottom"><span>{hasDatabase?"Showing up to seven source-backed matches":"Coverage unavailable"}</span><Link href={marketHref(path,values)}>View all matching companies →</Link></div>
-   </section>
-   <aside className="bc-desk-rail"><section className="bc-desk-card"><span className="bc-microcopy">MY RESEARCH</span><h2>Saved work</h2><p>Return to your monitored companies, saved searches and alerts.</p><nav><Link href="/tracked-companies">Monitored companies <span>↗</span></Link><Link href="/saved-searches">Saved searches <span>↗</span></Link><Link href="/alerts">Intelligence alerts <span>↗</span></Link></nav></section>
-   <section className="bc-desk-card"><span className="bc-microcopy">RESEARCH TOOLS</span><h2>Start a search</h2><nav><Link href="/companies">Company search <span>↗</span></Link><Link href="/deals">New deals <span>↗</span></Link><Link href="/predicted-expansion">Expansion intelligence <span>↗</span></Link><Link href={marketHref("/attraction",values)}>Geographic attraction <span>↗</span></Link><Link href="/predicted-contraction">Contraction risk <span>↗</span></Link></nav></section></aside>
-  </div>
-  <div className="bc-desk-lower"><section className="bc-desk-card"><span className="bc-microcopy">GEOGRAPHIC OUTLOOK</span><h2>Where could a company expand?</h2><p>Open an individual company dossier to view mapped, source-supported destinations. Geographic attractiveness alone never establishes intent.</p><div className="bc-mini-map" role="img" aria-label="Geographic outlook is available within company profiles"><div className="bc-mini-map-dots">○ &nbsp; ◌ &nbsp; ◦</div><span>COMPANY-SPECIFIC DESTINATION INTELLIGENCE</span></div><Link href="/companies">Find a company to investigate →</Link></section>
-   <section className="bc-desk-card"><span className="bc-microcopy">RECENT ACTIVITY</span><h2>Capital & deals</h2><p>Monitor sourced corporate financing and transactions as coverage becomes available. Browse official public federal contract awards separately.</p><nav><Link href="/deals">New deals screener <span>↗</span></Link><Link href="/contracts">Official contract awards <span>↗</span></Link><Link href="/coverage">Source coverage <span>↗</span></Link></nav></section>
-  </div>
-  <p className="bc-home-legal">Research results depend on verified source coverage and plan access. An evidence score is not a calibrated likelihood. Market selection does not automatically imply company operating locations.</p>
- </div>;
 }
