@@ -6,25 +6,22 @@ import { useEffect, useState } from "react";
 
 const primaryLinks = [
   ["Overview", "/workspace"],
-  ["Expansion Intelligence", "/predicted-expansion"],
-  ["Retention Intelligence", "/predicted-contraction"],
   ["Companies", "/companies"],
-  ["New Deals", "/deals"],
-  ["Attraction", "/attraction"],
-  ["My Portfolio", "/tracked-companies"],
-  ["Locations", "/locations"],
+  ["Expansion", "/predicted-expansion"],
+  ["Retention", "/predicted-contraction"],
   ["Government Contracts", "/contracts"],
+  ["My Portfolio", "/tracked-companies"],
 ] as const;
 
 const moreLinks = [
-  { label: "Research", links: [["Government Business", "/search"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Business changes", "/business-change"], ["Observed moves", "/business-change?tab=moving"], ["Public source archive", "/public-records"]] },
+  { label: "Research", links: [["Attraction", "/attraction"], ["Movement intelligence", "/predicted-moves"], ["Locations", "/locations"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Business changes", "/business-change"], ["Observed moves", "/business-change?tab=moving"], ["Public source archive", "/public-records"]] },
   { label: "Workspace", links: [["Saved", "/saved-searches"], ["Alerts", "/alerts"], ["Coverage", "/coverage"]] },
   { label: "About the data", links: [["Methodology", "/methodology"]] },
 ] as const;
 
 const relatedRoutes: Record<string, string[]> = {
   "/companies": ["/company", "/establishment"],
-  "/contracts": ["/contract"],
+  "/contracts": ["/contract", "/deals", "/search"],
 };
 
 export function Header() {
