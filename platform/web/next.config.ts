@@ -18,6 +18,14 @@ const nextConfig: NextConfig = {
         source: "/:path(admin|account|sign-in|saved-searches|tracked-companies|alerts|workspace|support)/:rest*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      {
+        source: "/:path(sign-up|forgot-password|reset-password|verify-email|magic-link|account/confirm)",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
       ...["q", "state", "country", "county", "city", "industry", "agency", "page", "tab", "mode", "market", "sort", "checkout", "checkoutPlan"].map((key) => ({
         source: "/:path(companies|contracts|locations|predicted-expansion|predicted-contraction|attraction|movements|business-change|pricing)",
         has: [{ type: "query" as const, key }],

@@ -1,17 +1,13 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import type { Adapter, AdapterUser } from "next-auth/adapters";
 import { query, withTransaction } from "@/lib/db";
+import { tokenHash } from "@/lib/auth-session";
 
 type UserRow = { id: string; name: string | null; email: string };
 type SessionRow = { userId: string; expires: Date };
 
 function adapterUser(row: UserRow): AdapterUser {
   return { ...row, emailVerified: null };
-}
-
-function tokenHash(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
 }
 
 export const authAdapter: Adapter = {
@@ -27,7 +23,7 @@ export const authAdapter: Adapter = {
     return row ? adapterUser(row) : null;
   },
   async getUserByEmail(email) {
-    const [row] = await query<UserRow>("SELECT id::text, email, name FROM users WHERE email = $1", [email]);
+    const [row] = await query<UserRow>("SELECT id::text, email, name FROM users WHERE lower(btrim(email)) = $1", [email.trim().toLowerCase()]);
     return row ? adapterUser(row) : null;
   },
   async getUserByAccount({ provider, providerAccountId }) {
@@ -58,7 +54,7 @@ export const authAdapter: Adapter = {
   async getSessionAndUser(sessionToken) {
     const [row] = await query<UserRow & SessionRow>(
       `SELECT u.id::text, u.email, u.name, s.user_id::text AS "userId", s.expires
-       FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1`,
+       FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires > now()`,
       [tokenHash(sessionToken)],
     );
     if (!row) return null;

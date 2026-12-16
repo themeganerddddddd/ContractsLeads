@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BillingButton } from "@/components/BillingButton";
 import { BillingPortalButton } from "@/components/BillingPortalButton";
 import { CheckoutActivationStatus } from "@/components/CheckoutActivationStatus";
-import { authProviderAvailability, billingEnabled } from "@/lib/config";
+import { authProviderAvailability, billingEnabled, emailAuthEnabled } from "@/lib/config";
 import { resolveViewer } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const validCheckoutPlan = ["local", "pro", "analyst"].includes(checkoutPlan || "") ? checkoutPlan! : "";
   const salesEmail = process.env.NEXT_PUBLIC_SALES_EMAIL?.trim();
   const providers = authProviderAvailability();
-  const signInAvailable = providers.google || providers.github;
+  const signInAvailable = providers.google || providers.github || emailAuthEnabled();
   const checkoutAvailable = billingEnabled() && signInAvailable;
   return <>
     <section className="page-heading pricing-heading">

@@ -1,3 +1,5 @@
+import { sendResend } from "@/lib/resend";
+
 // Only process public feedback when owner-operated email and anti-bot services are configured.
 // No form contents, tokens, or email credentials are logged or exposed to the browser.
 const CATEGORIES = new Set(["question", "bug", "data", "feature", "billing"]);
@@ -51,23 +53,14 @@ export async function POST(request: Request) {
       return back(request, "error");
     }
 
-    const sent = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: sender,
-        to: [recipient],
-        reply_to: email,
-        subject: `[FirmQuarry feedback] ${category}`,
-        text: `Category: ${category}\nReply email: ${email}\n\n${message}`,
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!sent.ok) return back(request, "error");
+    const sent = await sendResend({
+      from: sender,
+      to: recipient,
+      reply_to: email,
+      subject: `[FirmQuarry feedback] ${category}`,
+      text: `Category: ${category}\nReply email: ${email}\n\n${message}`,
+    }, apiKey);
+    if (!sent) return back(request, "error");
     return back(request, "sent");
   } catch {
     return back(request, "error");
