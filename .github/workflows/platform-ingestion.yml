@@ -75,7 +75,7 @@ jobs:
         run: |
           if [ "$OPERATION" = recovery-probe ]; then
             day="${SYNC_DATE:-$(date -u -d yesterday +%F)}"
-            python -m ingestion sync --start "$day" --end "$day" --limit 100
+            python -m ingestion recovery-sample --day "$day" --limit 100
           else
             python -m ingestion sync
           fi
