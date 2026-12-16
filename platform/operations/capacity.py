@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -47,6 +48,7 @@ class CapacityGuard:
     def __init__(self, connection, thresholds: CapacityThresholds | None = None):
         self.connection = connection
         self.thresholds = thresholds or CapacityThresholds.from_env()
+        self._last_incremental_observation: dict[tuple[str | None, str], tuple[str, float]] = {}
 
     def _relations(self) -> list[dict[str, Any]]:
         rows = self.connection.execute(
@@ -223,6 +225,15 @@ class CapacityGuard:
                 "stop_threshold": self.thresholds.stop_fraction if historical else self.thresholds.critical_fraction,
             }
         )
+        # Keep checking every batch, but do not append a large diagnostic row on every incremental check.
+        key = (source_system, operation)
+        now = time.monotonic()
+        previous = self._last_incremental_observation.get(key)
+        should_record = historical or previous is None or previous[0] != decision or now - previous[1] >= 900
+        if not should_record:
+            if decision == "stop" and raise_on_stop:
+                raise CapacityStop(report)
+            return report
         table_bytes = {row["name"]: row["total_bytes"] for row in report["relations"][:30]}
         try:
             self.connection.execute(
@@ -245,6 +256,8 @@ class CapacityGuard:
                 ),
             )
             self.connection.commit()
+            if not historical:
+                self._last_incremental_observation[key] = (decision, now)
         except Exception:
             self.connection.rollback()
         if decision == "stop" and raise_on_stop:
