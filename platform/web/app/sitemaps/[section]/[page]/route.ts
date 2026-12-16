@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const PUBLIC_PAGES = [
   "/", "/companies", "/contracts", "/predicted-expansion",
-  "/predicted-contraction", "/locations", "/business-change", "/movements",
+  "/predicted-contraction", "/workforce-notices", "/locations", "/business-change", "/movements",
   "/business-formation", "/industries", "/agencies", "/coverage",
   "/methodology", "/pricing",
 ] as const;
