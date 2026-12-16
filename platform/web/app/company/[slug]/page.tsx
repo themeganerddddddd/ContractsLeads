@@ -22,6 +22,7 @@ import { getSamPublicProfile } from "@/lib/sam-public-profile";
 import { CompanyWarnNotice } from "@/components/CompanyWarnNotice";
 import { ProcurementBaselinePanel } from "@/components/ProcurementBaselinePanel";
 import { getCompanySnapshotBySlug, type CompanySnapshotRow } from "@/lib/company-intelligence";
+import { querySitemap } from "@/lib/sitemap-db";
 import { publicAppUrl } from "@/lib/config";
 import { can } from "@/lib/entitlements";
 import { compactMoney, dateLabel, reported } from "@/lib/format";
@@ -35,14 +36,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   if (!process.env.DATABASE_URL) return { title: "Archived company records", robots: { index: false } };
   try {
-    const profile = await getCompanyProfile(slug);
+    const [profile] = await querySitemap<{canonical_name:string;slug:string;is_demo:boolean;is_benchmark:boolean}>(`SELECT canonical_name,slug,is_demo,is_benchmark FROM companies WHERE slug=$1 AND NOT is_benchmark`,[slug],2000);
     if (!profile) return { title: "Company intelligence", robots: { index: false } };
-    const name = profile.company.canonical_name;
+    const name = profile.canonical_name;
     return {
       title: `${name} — Contracts, company history & change signals`,
       description: `Explore ${name}'s federal contract history, disclosed government obligations, operating locations and source-backed company change evidence.`,
-      alternates: { canonical: `/company/${profile.company.slug}` },
-      robots: { index: process.env.VERCEL_ENV !== "preview" && !profile.company.is_demo && !profile.company.is_benchmark, follow: true },
+      alternates: { canonical: `/company/${profile.slug}` },
+      robots: { index: process.env.VERCEL_ENV !== "preview" && !profile.is_demo && !profile.is_benchmark, follow: true },
     };
   } catch {
     return { title: "Company intelligence", robots: { index: false } };
