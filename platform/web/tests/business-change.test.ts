@@ -112,13 +112,13 @@ describe("location-first business change", () => {
     const market = readFileSync(resolve(root,"components/MarketFilterBar.tsx"),"utf8");
     expect(market).toContain('name="q"');
     expect(market).toContain('name="county"');
-    expect(readFileSync(resolve(root,"components/ResearchHome.tsx"),"utf8")).toContain("New deals");
+    expect(readFileSync(resolve(root,"components/ResearchHome.tsx"),"utf8")).toContain("Government contracts");
     expect(page).not.toContain("Largest recent awards");
     expect(header).toContain("FirmQuarry");
     expect(header).toContain('["Companies", "/companies"]');
     expect(header).toContain('["Locations", "/locations"]');
-    expect(header).toContain('["Expansion Intelligence", "/predicted-expansion"]');
-    expect(header).toContain('["Government Business", "/search"]');
+    expect(header).toContain('["Expansion", "/predicted-expansion"]');
+    expect(header).toContain('["Government Contracts", "/contracts"]');
     expect(header).toContain("primaryLinks");
     expect(header).toContain("moreLinks");
   });
