@@ -34,7 +34,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     <section className="page-heading pricing-heading">
       <p className="eyebrow">Straightforward plans</p>
       <h1>Start free. Upgrade when the intelligence earns it.</h1>
-      <p>Search real companies at no cost, then unlock deeper screening, history, alerts, tracking, and exports.</p>
+      <p>Research real companies and the evidence behind their activity. Choose a plan for occasional lead discovery, ongoing market monitoring, or high-volume analysis.</p>
       <div className="current-plan"><span>Current plan</span><strong>{displayPlan[viewer.plan]}</strong>{viewer.user ? <Link href="/account">View account</Link> : signInAvailable ? <Link href="/sign-in?next=/pricing">Sign in</Link> : <span>Public access</span>}</div>
     </section>
 
@@ -46,7 +46,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
     <section className="pricing-grid" aria-label="FirmQuarry plans">
       {plans.map((plan) => <article id={plan.slug} className={`price-card ${plan.featured ? "featured" : ""} ${viewer.plan === plan.slug ? "current" : ""}`} key={plan.slug}>
-        {plan.featured ? <span className="plan-badge">Most Popular</span> : null}
+        {plan.featured ? <span className="plan-badge">For ongoing monitoring</span> : null}
         {viewer.plan === plan.slug ? <span className="current-badge">Current plan</span> : null}
         <h2>{plan.name}</h2>
         <div className="price">{plan.price} <small>{plan.note}</small></div>
