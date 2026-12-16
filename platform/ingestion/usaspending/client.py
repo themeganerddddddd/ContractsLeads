@@ -42,7 +42,14 @@ class USAspendingClient:
             response = self.session.post(self.url, json=payload, timeout=60)
             response.raise_for_status()
             data = response.json()
-            yield from data.get("results", [])
-            if not data.get("page_metadata", {}).get("hasNext"):
+            if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+                raise ValueError("USAspending returned an invalid transaction results payload")
+            metadata = data.get("page_metadata")
+            if not isinstance(metadata, dict) or not isinstance(metadata.get("hasNext"), bool):
+                raise ValueError("USAspending returned invalid pagination metadata")
+            if metadata["hasNext"] and not data["results"]:
+                raise ValueError("USAspending returned an empty page with more pages advertised")
+            yield from data["results"]
+            if not metadata["hasNext"]:
                 return
             page += 1
