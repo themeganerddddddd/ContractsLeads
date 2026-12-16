@@ -426,6 +426,7 @@ export type PredictionCompanyRow = CompanySnapshotRow & {
   probability_eligible: boolean | null;
   model_status: string | null;
   horizon_days: number | null;
+  evidence_date: string | null;
 };
 
 export async function searchPredictionCompanies(
@@ -452,9 +453,10 @@ export async function searchPredictionCompanies(
     ? "(s.warn_notice_count_24m > 0 OR s.has_confirmed_contraction)"
     : "false";
   filters.clauses.push(`(s.${scoreColumn}_score IS NOT NULL OR (cp.probability IS NOT NULL AND cp.data_sufficiency = 'sufficient' AND pm.probability_eligible = true AND pm.status = 'active') OR ${contractCue} OR ${officialWarnCue})`);
+  const evidenceDate = `GREATEST(s.${scoreColumn}_date::date, CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END, ${kind === "contraction" ? "s.latest_warn_date::date" : "NULL::date"}, CASE WHEN pm.probability_eligible = true AND pm.status = 'active' AND cp.data_sufficiency = 'sufficient' AND cp.probability IS NOT NULL THEN cp.as_of_date::date END)`;
   if (input.recencyDays) {
     filters.add(
-      `s.${scoreColumn}_date::date >= current_date - (?::integer * interval '1 day')`,
+      `${evidenceDate} >= current_date - (?::integer * interval '1 day')`,
       input.recencyDays,
     );
   }
@@ -469,7 +471,7 @@ export async function searchPredictionCompanies(
     ? "s.warn_notice_count_24m DESC,s.has_confirmed_contraction DESC,"
     : "";
   const orderBy = input.rank === "recent"
-    ? `${kind==="contraction"?"GREATEST(s.contraction_date::date,s.latest_warn_date::date)":"s."+scoreColumn+"_date::date"} DESC NULLS LAST,${verifiedRetentionSort}s.${scoreColumn}_score::numeric DESC NULLS LAST,s.canonical_name`
+    ? `${evidenceDate} DESC NULLS LAST,${verifiedRetentionSort}s.${scoreColumn}_score::numeric DESC NULLS LAST,s.canonical_name`
     : input.rank === "evidence"
       ? `${verifiedRetentionSort}s.${scoreColumn}_score::numeric DESC NULLS LAST,s.${scoreColumn}_date::date DESC NULLS LAST,s.canonical_name`
       : `CASE WHEN pm.probability_eligible = true AND pm.status = 'active'
@@ -479,7 +481,7 @@ export async function searchPredictionCompanies(
   const rows = await query<PredictionCompanyRow>(
     `${SNAPSHOT_CTES}
      SELECT s.*,cp.probability::text,cp.data_sufficiency AS prediction_sufficiency,
-       pm.probability_eligible,pm.status AS model_status,cp.horizon_days,count(*) OVER()::text AS full_count
+       pm.probability_eligible,pm.status AS model_status,cp.horizon_days,${evidenceDate}::text AS evidence_date,count(*) OVER()::text AS full_count
      FROM company_snapshot s
      LEFT JOIN LATERAL (
        SELECT p.* FROM company_change_predictions p
