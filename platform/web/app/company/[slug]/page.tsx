@@ -18,6 +18,7 @@ import { TrackingCoverageMatrix } from "@/components/TrackingCoverageMatrix";
 import { WatchCompanyButton } from "@/components/WatchCompanyButton";
 import { CompanyGeographicOutlook } from "@/components/CompanyGeographicOutlook";
 import { CompanyContactsCard, hasOfficialCompanyContact } from "@/components/CompanyContactsCard";
+import { getSamPublicProfile } from "@/lib/sam-public-profile";
 import { CompanyWarnNotice } from "@/components/CompanyWarnNotice";
 import { ProcurementBaselinePanel } from "@/components/ProcurementBaselinePanel";
 import { getCompanySnapshotBySlug, type CompanySnapshotRow } from "@/lib/company-intelligence";
@@ -163,7 +164,8 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const hasContracts=Number(metrics?.award_count || 0)>0 || Number(snapshot?.government_business || 0)!==0;
   const hasContractBaseline=Boolean(snapshot && (snapshot.obligations_12m!==null || snapshot.baseline_supported) && hasContracts);
   const hasGovernmentBusiness=hasContracts || data.globalMetrics.length>0;
-  const hasContacts=hasOfficialCompanyContact(company.uei);
+  const sam=await getSamPublicProfile(company.uei);
+  const hasContacts=hasOfficialCompanyContact(company.uei) || Boolean(sam?.name || sam?.website);
   const hasEstablishments=establishments.length>0 || data.establishmentIntelligence.recentChanges.length>0;
   const verifiedMovements=data.movements.filter((row: any) =>
     ["source_verified","corroborated"].includes(String(row.verification_status)) &&
@@ -218,7 +220,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
             {company.website && /^https:\/\//i.test(company.website) ? <div><dt>Company website</dt><dd><a href={company.website} target="_blank" rel="noopener noreferrer">Visit company site ↗</a></dd></div>:null}
             {company.first_seen || company.last_seen ? <div><dt>First / latest observed</dt><dd>{company.first_seen?dateLabel(company.first_seen):"—"} — {company.last_seen?dateLabel(company.last_seen):"—"}</dd></div>:null}
           </dl></div>
-          <CompanyContactsCard companyName={company.canonical_name} uei={company.uei} website={company.website} />
+          <CompanyContactsCard companyName={company.canonical_name} uei={company.uei} website={company.website} sam={sam} />
           {!hasContacts?<p className="fq-contact-availability">No verified public professional contact is available yet.{company.website && /^https:\/\//i.test(company.website) ? <> <a href={company.website} target="_blank" rel="noopener noreferrer">Visit company website ↗</a></>:null}{company.uei && /^[A-Z0-9]{12}$/i.test(company.uei) ? <> · <a href={`https://sam.gov/entity/${encodeURIComponent(company.uei)}/coreData`} target="_blank" rel="noopener noreferrer">Look up official SAM.gov record ↗</a></>:null}</p>:null}
         </div>
         {hasSnapshot?<aside className="fq-pitchbook-snapshot" aria-label="Company snapshot">

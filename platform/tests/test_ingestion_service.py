@@ -211,3 +211,12 @@ def test_capacity_stop_aborts_ingestion_before_retrying_every_row():
     assert guard.calls == 1
     assert not repository.transactions
     assert repository.runs[-1]["status"] == "partial"
+
+
+def test_recent_sample_does_not_advance_historical_checkpoint():
+    repository = MemoryRepository()
+    service = IngestionService(repository, FakeClient([RAW]))
+    result = service.recovery_sample(date(2026, 12, 15))
+    assert result["status"] == "success"
+    assert repository.runs[-1]["source"] == "usaspending_recovery_sample"
+    assert repository.checkpoint == datetime(2026,10,10,tzinfo=timezone.utc)

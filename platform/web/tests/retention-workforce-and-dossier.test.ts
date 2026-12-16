@@ -27,7 +27,7 @@ describe("Retention WARN sourcing and sparse-data company dossiers",()=>{
   expect(source.indexOf('<section id="overview"')).toBeLessThan(source.indexOf("<ProcurementBaselinePanel"));
   expect(source.indexOf("<CompanyContactsCard")).toBeLessThan(source.indexOf("<ProcurementBaselinePanel"));
   for(const gate of ["hasContractBaseline?","hasGeographicEvidence?","hasContacts?","hasLocations?","hasTimeline?","hasContracts?","hasSourceDetails?"]) expect(source).toContain(gate);
-  expect(read("components/CompanyContactsCard.tsx")).toContain("if (!published) return null");
+  expect(read("components/CompanyContactsCard.tsx")).toContain("if (!published && !sam?.website) return null");
   expect(read("components/CompanyWarnNotice.tsx")).toContain("if(count<1)return null");
  });
  it("tracks observed moving records rather than offering unsupported relocation predictions",()=>{
