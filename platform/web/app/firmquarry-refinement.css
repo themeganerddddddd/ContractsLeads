@@ -162,3 +162,6 @@
 .fq-contact-availability{margin:0;padding:10px 0;color:#526f7a;font-size:13px;line-height:1.5}
 .fq-contact-availability a{color:#0a777a;font-weight:650}
 @media(max-width:720px){.bc-desk .bc-desk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-desk .bc-home-signal{min-height:64px}}
+
+.fq-freshness-note{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border:1px solid #d9e5e6;border-radius:8px;background:#f7faf9;color:#405f6b;font-size:12px;line-height:1.55;margin:14px 0}
+.fq-freshness-note>div{display:flex;gap:8px 15px;align-items:baseline;flex-wrap:wrap;flex:1}.fq-freshness-note strong{color:#16384a}.fq-freshness-note a{color:#0a777a;font-weight:700}.fq-freshness-note summary{cursor:pointer}.fq-freshness-note details p{max-width:560px;margin:7px 0 0}
