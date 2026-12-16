@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 60
     env:
       PLATFORM_DATABASE_DIRECT_URL: ${{ secrets.PLATFORM_DATABASE_DIRECT_URL }}
-      DATABASE_CAPACITY_BYTES: ${{ inputs.capacity_bytes || vars.FIRMQUARRY_DATABASE_CAPACITY_BYTES }}
+      DATABASE_CAPACITY_BYTES: ${{ inputs.capacity_bytes || vars.FIRMQUARRY_DATABASE_CAPACITY_BYTES || '50000000000' }}
       SYNC_DATE: ${{ inputs.sync_date }}
       OPERATION: ${{ inputs.operation }}
       DATABASE_CAPACITY_WARNING_FRACTION: "0.60"
