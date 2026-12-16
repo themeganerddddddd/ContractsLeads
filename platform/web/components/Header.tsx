@@ -14,7 +14,7 @@ const primaryLinks = [
 ] as const;
 
 const moreLinks = [
-  { label: "Research", links: [["Attraction", "/attraction"], ["Movement intelligence", "/predicted-moves"], ["Locations", "/locations"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Business changes", "/business-change"], ["Observed moves", "/business-change?tab=moving"], ["Public source archive", "/public-records"]] },
+  { label: "Research", links: [["Attraction", "/attraction"], ["Locations", "/locations"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Business changes", "/business-change"], ["Documented moves", "/business-change?tab=moving"], ["Public source archive", "/public-records"]] },
   { label: "Workspace", links: [["Saved", "/saved-searches"], ["Alerts", "/alerts"], ["Coverage", "/coverage"]] },
   { label: "About the data", links: [["Methodology", "/methodology"]] },
 ] as const;
