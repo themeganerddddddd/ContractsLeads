@@ -6,20 +6,19 @@ import { useEffect, useState } from "react";
 
 const primaryLinks = [
   ["Overview", "/workspace"],
-  ["Expansion Intelligence", "/predicted-expansion"],
-  ["Retention Intelligence", "/predicted-contraction"],
   ["Companies", "/companies"],
-  ["New Deals", "/deals"],
+  ["Expansion", "/predicted-expansion"],
+  ["Retention risk", "/predicted-contraction"],
   ["Attraction", "/attraction"],
-  ["My Portfolio", "/tracked-companies"],
-  ["Locations", "/locations"],
-  ["Government Contracts", "/contracts"],
+  ["Recent awards", "/deals"],
+  ["Business changes", "/business-change"],
+  ["Tracked companies", "/tracked-companies"],
 ] as const;
 
 const moreLinks = [
-  { label: "Research", links: [["Government Business", "/search"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Business changes", "/business-change"], ["Observed moves", "/business-change?tab=moving"], ["Public source archive", "/public-records"]] },
-  { label: "Workspace", links: [["Saved", "/saved-searches"], ["Alerts", "/alerts"], ["Coverage", "/coverage"]] },
-  { label: "About the data", links: [["Methodology", "/methodology"]] },
+  { label: "Research", links: [["Contract archive", "/contracts"], ["Locations", "/locations"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Public source archive", "/public-records"]] },
+  { label: "Workspace", links: [["Saved searches", "/saved-searches"], ["Alerts", "/alerts"]] },
+  { label: "Data", links: [["Coverage", "/coverage"], ["Methodology", "/methodology"]] },
 ] as const;
 
 const relatedRoutes: Record<string, string[]> = {
