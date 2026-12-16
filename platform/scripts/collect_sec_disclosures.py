@@ -14,6 +14,7 @@ import requests
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from ingestion.config import Settings
+from operations.capacity import CapacityGuard
 
 SOURCE="sec_public_discovery"
 FORMS={"D","D/A","8-K","8-K/A","S-1","S-1/A","F-1","F-1/A","10-K","10-Q","6-K"}
@@ -45,6 +46,8 @@ def main():
           VALUES (%s,'SEC EDGAR public filing index','US','https://www.sec.gov/search-filings','US_SEC','daily')
           ON CONFLICT(source_system) DO NOTHING""",(SOURCE,))
         conn.commit()
+        guard=CapacityGuard(conn)
+        if guard.thresholds.capacity_bytes is None: raise RuntimeError("Explicit storage budget required")
         session.headers.update({"User-Agent":"FirmQuarry research support@firmquarry.com","Accept-Encoding":"gzip, deflate"})
         collected=0
         checked=0
@@ -61,7 +64,10 @@ def main():
             if len(response.content)>30_000_000: raise ValueError("SEC index exceeds download limit")
             rows=parse_index(response.text)
             if len(rows)>6000: raise ValueError("SEC daily index exceeds safety limit")
-            # bounded by daily actual disclosure counts; workflow preflight checks storage.
+            size=int(conn.execute("SELECT pg_database_size(current_database()) AS bytes").fetchone()["bytes"])
+            if size+len(rows)*4000>=guard.thresholds.capacity_bytes*guard.thresholds.critical_fraction:
+                print("SEC import stopped at operational capacity threshold")
+                return 2
             conn.cursor().executemany("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata,records_seen,records_written)
               VALUES (%s,%s,'success',%s,1,1)
               ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET metadata=EXCLUDED.metadata,updated_at=now()
