@@ -92,6 +92,10 @@ def main():
             headers["If-None-Match"]=previous["etag"]
         with requests.get(URL,headers=headers,stream=True,timeout=(15,120)) as response:
             if response.status_code==304:
+                if previous.get('latest') and date.fromisoformat(previous['latest'])<today-timedelta(days=21):
+                    raise ValueError('WARN snapshot remains stale')
+                conn.execute("UPDATE source_checkpoints SET metadata=metadata || %s,updated_at=now() WHERE source_system=%s AND checkpoint_key='snapshot'",(Jsonb({'snapshot_checked':today.isoformat()}),SOURCE))
+                conn.commit()
                 print("WARN Index snapshot unchanged")
                 return 0
             response.raise_for_status()
@@ -120,8 +124,8 @@ def main():
             raise RuntimeError("Insufficient operational headroom for WARN snapshot")
         conn.cursor().executemany("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata,records_seen,records_written)
           VALUES (%s,%s,'success',%s,1,1)
-          ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET metadata=EXCLUDED.metadata,updated_at=now()
-          WHERE source_checkpoints.metadata IS DISTINCT FROM EXCLUDED.metadata""",
+          ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET status='success',metadata=EXCLUDED.metadata,updated_at=now()
+          WHERE source_checkpoints.metadata IS DISTINCT FROM EXCLUDED.metadata OR source_checkpoints.status<>'success'""",
           [(SOURCE,"notice:"+row["id"],Jsonb(row)) for row in records])
         # Keep revised/rescinded notices out of the current snapshot view.
         conn.execute("""UPDATE source_checkpoints SET status='partial',updated_at=now()
