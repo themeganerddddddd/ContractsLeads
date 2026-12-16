@@ -1,4 +1,7 @@
 
+import {Suspense} from "react";
+import {OfficialContractsExplorer} from "@/components/OfficialContractsExplorer";
+import {assessProcurementMomentum} from "@/lib/procurement-baseline";
 import {ResearchHome,type HomeSignal} from "@/components/ResearchHome";
 import {parsePredictionInput,searchPredictionCompanies,type PredictionCompanyRow} from "@/lib/company-intelligence";
 import {getResearchFreshness} from "@/lib/research-freshness";
@@ -11,9 +14,11 @@ function signal(row:PredictionCompanyRow,type:HomeSignal["type"]):HomeSignal {
  const score=type==="expansion"?row.expansion_score:type==="movement"?row.relocation_score:row.contraction_score;
  const date=type==="expansion"?row.expansion_date:type==="movement"?row.relocation_date:row.contraction_date;
  const validated=row.probability_eligible===true && row.model_status==="active" && row.prediction_sufficiency==="sufficient" && row.probability!=null;
+ const momentum=assessProcurementMomentum({current:row.obligations_12m,annualBaseline:row.obligations_baseline_annual,baselineSupported:row.baseline_supported});
+ const cue=type==="contraction"&&row.warn_notice_count_24m>0?"Official workforce notice":type==="contraction"&&row.has_confirmed_contraction?"Documented contraction":type==="expansion"&&momentum.status==="above"?"Above-normal contracts":type==="contraction"&&momentum.status==="below"?"Below-normal contracts":null;
  return {id:row.id,name:row.canonical_name,slug:row.slug,sector:row.industry_name||"Industry not reported",location:row.location_label||"Not reported",
    observedState:row.location_state||"",observedCounty:row.location_county||"",signalDate:row.evidence_date||date||"",
-   score,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
+   score,cue,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
 }
 export default async function WorkspacePage({searchParams}:{searchParams:Promise<RawParams>}){
  const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);const values=parsePredictionInput(raw);
@@ -37,5 +42,5 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
    }
    hasDatabase=true;
  }catch{hasDatabase=false;}
- return <ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/>;
+ return <><ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/><Suspense fallback={<p className="fq-freshness-note">Loading recent official federal awards…</p>}><OfficialContractsExplorer compact/></Suspense></>;
 }
