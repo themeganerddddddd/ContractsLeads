@@ -43,8 +43,9 @@ describe("Company-first SEO and intelligence experience", () => {
     const company = read("app/company/[slug]/page.tsx");
     const contract = read("app/contract/[id]/page.tsx");
     const archive = read("app/company/[slug]/contracts/page.tsx");
-    expect(company).toContain("profile.company.canonical_name");
-    expect(company).toContain("index: !profile.company.is_demo");
+    expect(company).toContain("profile.canonical_name");
+    expect(company).toContain("querySitemap");
+    expect(company).toContain('index: process.env.VERCEL_ENV !== "preview" && !profile.is_demo && !profile.is_benchmark');
     expect(contract).toContain("index: !award.is_demo");
     expect(archive).toContain("index: !rows[0].is_demo");
   });

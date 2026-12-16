@@ -14,7 +14,7 @@ const primaryLinks = [
 ] as const;
 
 const moreLinks = [
-  { label: "Research", links: [["Attraction", "/attraction"], ["Locations", "/locations"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Business changes", "/business-change"], ["Documented moves", "/business-change?tab=moving"], ["Public source archive", "/public-records"]] },
+  { label: "Research", links: [["Workforce notices", "/workforce-notices"], ["Corporate filings", "/corporate-filings"], ["Attraction", "/attraction"], ["Locations", "/locations"], ["Industries", "/industries"], ["Agencies", "/agencies"], ["Business changes", "/business-change"], ["Documented moves", "/business-change?tab=moving"], ["Public source archive", "/public-records"]] },
   { label: "Workspace", links: [["Saved", "/saved-searches"], ["Alerts", "/alerts"], ["Coverage", "/coverage"]] },
   { label: "About the data", links: [["Methodology", "/methodology"]] },
 ] as const;
@@ -22,6 +22,7 @@ const moreLinks = [
 const relatedRoutes: Record<string, string[]> = {
   "/companies": ["/company", "/establishment"],
   "/contracts": ["/contract", "/deals", "/search"],
+  "/predicted-contraction": ["/workforce-notices"],
 };
 
 export function Header() {

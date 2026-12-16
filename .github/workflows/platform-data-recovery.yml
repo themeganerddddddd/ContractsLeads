@@ -18,7 +18,7 @@ concurrency:
 jobs:
   recover:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     env:
       PLATFORM_DATABASE_DIRECT_URL: ${{ secrets.PLATFORM_DATABASE_DIRECT_URL }}
       DATABASE_CAPACITY_BYTES: ${{ vars.FIRMQUARRY_DATABASE_CAPACITY_BYTES || '50000000000' }}
@@ -74,6 +74,55 @@ jobs:
         run: |
           python -m scripts.recover_daily_data preflight
           python -m scripts.collect_official_announcements
+      - name: Import multistate public WARN snapshot
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 6
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m scripts.import_warn_index
+      - name: Refresh public SEC disclosure index
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 5
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m scripts.collect_sec_disclosures
+      - name: Refresh local commercial permits
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 4
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m movements permit-sync --since "$(date -u -d '30 days ago' +%F)" --limit 100
+      - name: Refresh DC business licenses
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 4
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m movements license-sync --source dc-basic-business-licenses --limit 50
+      - name: Refresh UK procurement
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 4
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m ingestion uk-sync --limit 100
+      - name: Refresh EU procurement
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 4
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m ingestion eu-sync --limit 100
+      - name: Reassess companies with changed evidence
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 5
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m scripts.refresh_changed_assessments
       - name: Recover one contiguous historical day
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         working-directory: platform

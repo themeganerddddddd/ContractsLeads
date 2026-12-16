@@ -46,17 +46,20 @@ describe("FirmQuarry public product", () => {
     expect(read("app/layout.tsx")).not.toContain("WorkspaceTopbar");
   });
 
-  it("positions the public homepage around expansion, contraction and relocation forecasts", () => {
+  it("positions the homepage around searchable company intelligence and real public evidence", () => {
     const page = read("app/page.tsx");
-    expect(page).toContain("Spot likely expansion and retention risks—and track documented moves.");
-    expect(page).toContain("Unearth their next move.");
-    expect(page).toContain('href: "/predicted-expansion"');
-    expect(page).toContain('href: "/predicted-contraction"');
-    expect(page).toContain('href: "/business-change?tab=moving"');
+    expect(page).toContain("Find companies.");
+    expect(page).toContain("publicResearchSummary");
+    expect(page).toContain('href:"/predicted-expansion"');
+    expect(page).toContain('href:"/predicted-contraction"');
+    expect(page).toContain('href:"/business-change?tab=moving"');
     expect(page).toContain('>Start for free <');
     expect(page).toContain('>View pricing plans <');
     expect(page).toContain("predicted likelihoods appear only when supported by validated models");
-    expect(page).not.toContain("fq-plan-row");
+    expect(page).toContain('action="/companies"');
+    expect(page).toContain("application/ld+json");
+    expect(page).toContain('href:"/workforce-notices"');
+    expect(page).toContain('href:"/corporate-filings"');
   });
 
   it("keeps company and establishment profiles distinct and mobile styles explicit", () => {

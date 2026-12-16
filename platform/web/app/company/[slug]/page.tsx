@@ -22,6 +22,8 @@ import { getSamPublicProfile } from "@/lib/sam-public-profile";
 import { CompanyWarnNotice } from "@/components/CompanyWarnNotice";
 import { ProcurementBaselinePanel } from "@/components/ProcurementBaselinePanel";
 import { getCompanySnapshotBySlug, type CompanySnapshotRow } from "@/lib/company-intelligence";
+import { querySitemap } from "@/lib/sitemap-db";
+import { publicAppUrl } from "@/lib/config";
 import { can } from "@/lib/entitlements";
 import { compactMoney, dateLabel, reported } from "@/lib/format";
 import { resolveViewer } from "@/lib/plan";
@@ -34,14 +36,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   if (!process.env.DATABASE_URL) return { title: "Archived company records", robots: { index: false } };
   try {
-    const profile = await getCompanyProfile(slug);
+    const [profile] = await querySitemap<{canonical_name:string;slug:string;is_demo:boolean;is_benchmark:boolean}>(`SELECT canonical_name,slug,is_demo,is_benchmark FROM companies WHERE slug=$1 AND NOT is_benchmark`,[slug],2000);
     if (!profile) return { title: "Company intelligence", robots: { index: false } };
-    const name = profile.company.canonical_name;
+    const name = profile.canonical_name;
     return {
       title: `${name} — Contracts, company history & change signals`,
       description: `Explore ${name}'s federal contract history, disclosed government obligations, operating locations and source-backed company change evidence.`,
-      alternates: { canonical: `/company/${profile.company.slug}` },
-      robots: { index: !profile.company.is_demo, follow: true },
+      alternates: { canonical: `/company/${profile.slug}` },
+      robots: { index: process.env.VERCEL_ENV !== "preview" && !profile.is_demo && !profile.is_benchmark, follow: true },
     };
   } catch {
     return { title: "Company intelligence", robots: { index: false } };
@@ -190,12 +192,20 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       Boolean((destination as Record<string,unknown>).state || (destination as Record<string,unknown>).region);
   });
 
+  const canonical=publicAppUrl()+"/company/"+company.slug;
+  const structured={"@context":"https://schema.org","@graph":[
+    {"@type":"WebPage","@id":canonical,url:canonical,name:company.canonical_name+" company profile",mainEntity:{"@id":canonical+"#company"}},
+    {"@type":"Organization","@id":canonical+"#company",name:company.canonical_name,legalName:company.legal_name},
+    {"@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:"Companies",item:publicAppUrl()+"/companies"},{"@type":"ListItem",position:2,name:company.canonical_name,item:canonical}]}
+  ]};
   return <>
+    {!company.is_demo && !company.is_benchmark ? <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,"\\u003c")}}/>:null}
     <section className="entity-heading company-profile-heading">
       <div className="breadcrumb"><Link href="/companies">Companies</Link><span>/</span><span>{company.canonical_name}</span></div>
       <div className="entity-header-row"><div><p className="eyebrow">FIRMQUARRY / COMPANY INTELLIGENCE</p><h1>{company.canonical_name}</h1><p className="entity-subtitle">{reported(company.industry_name)} · {geography ? geography + " · " + geographyBasis.toLowerCase() : "Verified headquarters unavailable"}</p>{company.parent_company_name ? <p className="company-parent">Parent: {company.parent_company_name}</p> : null}</div><div className="entity-actions">{hasContracts?<Link className="button studio-profile-history-cta" href={`/company/${company.slug}/contracts`}>View contract history ↗</Link>:null}{viewer.user && can(viewer.plan, "company_watches") ? <WatchCompanyButton companyId={company.id} /> : <Link className="button secondary" href="/pricing#pro">Track with Pro</Link>}<DataNote updated={data.lastUpdated} demo={company.is_demo} source="official procurement and company-intelligence sources" /></div></div>
     </section>
 
+    <section className="fq-company-summary" aria-label="Company research summary"><h2>Company research summary</h2><p><strong>{company.canonical_name}</strong>{company.industry_name && company.industry_name!=="Other"?" is listed in "+company.industry_name:" is a company in the FirmQuarry public-source directory"}{geography?". Observed geography: "+geography:""}. {hasContracts?"Explore its disclosed government contract history below.":"Government contract history is not available in this profile."}</p>{snapshot?.latest_transaction_date?<p>Latest stored contract action: <time dateTime={snapshot.latest_transaction_date}>{dateLabel(snapshot.latest_transaction_date)}</time>. {baselineMomentum.status==="above"?"Stored obligations are above the supported historical baseline.":baselineMomentum.status==="below"?"Stored obligations are below the supported historical baseline.":"Contract momentum is not an independently validated business forecast."}</p>:null}<p>Research workforce filings by employer name: <Link href={"/workforce-notices?q="+encodeURIComponent(company.canonical_name)}>Search notices →</Link> (not a verified entity match).</p></section>
     <nav className="tabs company-profile-tabs studio-profile-tabs" aria-label="Company profile sections">
       <a href="#overview">Company information</a>
       {hasContractBaseline?<a href="#contract-baseline">Contract cycle</a>:null}

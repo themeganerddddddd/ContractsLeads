@@ -1,123 +1,60 @@
 import Link from "next/link";
 import { ProviderSignInButton } from "@/components/ProviderSignInButton";
-import { authProviderAvailability, emailAuthEnabled } from "@/lib/config";
+import { authProviderAvailability, emailAuthEnabled, publicAppUrl, billingEnabled } from "@/lib/config";
+import { publicResearchSummary } from "@/lib/public-research-summary";
 
-export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "Spot likely growth, retention risk, and documented moves",
-  description: "Unearth company-specific contract changes, workforce notices, and documented business moves—without presenting unverified relocation predictions.",
+export const dynamic="force-dynamic";
+export const metadata={
+ title:"Company intelligence, federal contracts and business growth signals",
+ description:"Research US companies, federal contract awards, expansion indicators, workforce notices and public professional contacts. Explore FirmQuarry free; research plans start at $15/month when checkout is available.",
+ alternates:{canonical:"/"},
 };
-
-const capabilities = [
-  {
-    number: "01",
-    name: "Expansion",
-    title: "Spot who could grow next.",
-    text: "Dig into the evidence behind potential company expansions—from new business activity to contracts and other documented signals. Find candidates worth investigating.",
-    href: "/predicted-expansion",
-    cta: "Explore expansion intelligence",
-  },
-  {
-    number: "02",
-    name: "Contraction",
-    title: "Find the warning signs early.",
-    text: "Look beneath the surface for source-backed indicators of companies potentially shrinking or pulling back. Separate documented changes from forward-looking assessments.",
-    href: "/predicted-contraction",
-    cta: "Explore contraction intelligence",
-  },
-  {
-    number: "03",
-    name: "Observed movement",
-    title: "Follow moves with evidence.",
-    text: "Track documented company moves and source-supported location changes. We don’t pretend that a new contract worksite predicts a relocation.",
-    href: "/business-change?tab=moving",
-    cta: "Browse movement records",
-  },
+const capabilities=[
+ {number:"01",name:"Company intelligence",title:"Find the right company",text:"Search legal names, industries and locations. Open individual profiles with sourced contacts where available, company history and procurement evidence.",href:"/companies",cta:"Search companies"},
+ {number:"02",name:"Expansion",title:"Discover growth opportunities",text:"Identify businesses with supported growth indications, contract momentum and documented expansion announcements.",href:"/predicted-expansion",cta:"Explore expansion"},
+ {number:"03",name:"Retention",title:"Know who needs attention",text:"Research contract slowdowns and workforce reduction notices, with dates and links to the original evidence.",href:"/predicted-contraction",cta:"Explore retention"},
+ {number:"04",name:"Government contracts",title:"Follow awarded business",text:"Review recent official US federal awards, historical transactions and agency announcements without confusing award values with revenue.",href:"/contracts",cta:"Browse contracts"},
+ {number:"05",name:"Workforce notices",title:"Research reported layoffs",text:"Search published state workforce notices by employer and geography. Investigate the original filings before reaching out.",href:"/workforce-notices",cta:"Browse notices"},
+ {number:"06",name:"Corporate filings",title:"Follow corporate disclosures",text:"Investigate SEC filings, public offering notices and issuer activity directly from EDGAR. Confirm outcomes in original documents.",href:"/corporate-filings",cta:"Explore filings"},
+ {number:"07",name:"Documented movement",title:"Follow actual business changes",text:"Explore documented moves and supported locations; keep observed activity separate from speculative forecasts.",href:"/business-change?tab=moving",cta:"Explore business changes"},
 ] as const;
 
-export default function LandingPage() {
-  const providers = authProviderAvailability();
-  const email = emailAuthEnabled();
-  const signInAvailable = providers.google || providers.github || email;
-
-  return (
-    <div className="fq-landing">
-      <section className="fq-hero" aria-labelledby="fq-hero-title">
-        <div className="fq-hero-orbit" aria-hidden="true" />
-        <div className="fq-hero-inner">
-          <div className="fq-hero-copy">
-            <div className="fq-hero-eyebrow"><span aria-hidden="true" className="fq-hero-pulse" /> UNEARTH THE SIGNALS. ANTICIPATE THE SHIFT.</div>
-            <h1 id="fq-hero-title">Unearth their next move.<br/><em>Before it happens.</em></h1>
-            <p className="fq-hero-lead"><strong>Spot likely expansion and retention risks—and track documented moves.</strong> FirmQuarry digs through scattered public records to surface evidence-backed business signals—so you can investigate what may happen next, not just what already happened.</p>
-            <div className="fq-hero-cta-row">
-              <Link href="/workspace" className="fq-button fq-button-primary">Start for free <span aria-hidden="true">↗</span></Link>
-              <Link href="/pricing" className="fq-button fq-button-outline">View pricing plans <span aria-hidden="true">→</span></Link>
-            </div>
-            <div className="fq-hero-reassurance">
-              <span>✓ Expansion, contraction &amp; relocation</span>
-              <span>✓ Evidence you can trace</span>
-              <span>✓ Free public research</span>
-            </div>
-          </div>
-          <aside className="fq-hero-signin" id="sign-in" aria-labelledby="fq-signin-title">
-            <div className="fq-signin-heading">
-              <span className="fq-signin-symbol" aria-hidden="true">FQ</span>
-              <span className="fq-signin-pretitle">YOUR RESEARCH ACCOUNT</span>
-            </div>
-            <h2 id="fq-signin-title">Dig deeper into what comes next.</h2>
-            <p>Keep the company signals you uncover close at hand. Sign in to return to saved research, track businesses, and manage your plan.</p>
-            <div className="fq-signin-options">
-              {providers.google ? <ProviderSignInButton provider="google" callbackUrl="/workspace" /> : null}
-              {providers.github ? <ProviderSignInButton provider="github" callbackUrl="/workspace" /> : null}
-              {email ? <Link className="provider-button" href="/sign-in?next=/workspace">Sign in with email</Link> : null}
-              {!signInAvailable ? (
-                <div className="fq-signin-pending">Account sign-in is being prepared. You can explore public company research right now without an account.</div>
-              ) : null}
-            </div>
-            <Link className="fq-signin-guest" href="/companies">Continue without signing in <span aria-hidden="true">↗</span></Link>
-            <div className="fq-signin-foot">New to FirmQuarry? {email ? <Link href="/sign-up">Create an account</Link> : <Link href="/pricing">View pricing plans</Link>}.</div>
-          </aside>
-        </div>
-        <div className="fq-hero-index" aria-hidden="true"><span>EXPANSION INTELLIGENCE</span><span>RETENTION SIGNALS</span><span>DOCUMENTED MOVES</span><span>SOURCE-BACKED RESEARCH</span></div>
-      </section>
-
-      <section className="fq-value-section" id="how-it-works">
-        <div className="fq-section-wrap">
-          <div className="fq-section-intro">
-            <div><p className="fq-section-eyebrow">DIG BENEATH THE SURFACE</p><h2>Three moves. One clearer picture.</h2></div>
-            <p>Could this company grow or contract? Has it announced a move? Follow the clues beneath the headlines, compare the evidence, and see what deserves a closer look.</p>
-          </div>
-          <div className="fq-feature-grid">
-            {capabilities.map(feature => (
-              <article className="fq-feature" key={feature.number}>
-                <div className="fq-feature-meta"><span>{feature.number}</span><span>{feature.name}</span></div>
-                <h3>{feature.title}</h3>
-                <p>{feature.text}</p>
-                <Link href={feature.href}>{feature.cta} <span aria-hidden="true">↗</span></Link>
-              </article>
-            ))}
-          </div>
-          <div className="fq-data-philosophy">
-            <div className="fq-philosophy-mark" aria-hidden="true"><span /><span /><span /></div>
-            <div><span className="fq-section-eyebrow">THE PROOF IS IN THE STRATA</span><h3>Not every signal is a prediction.</h3><p>FirmQuarry separates verified changes from early indicators and model-based outlooks. The source is never buried: evidence and coverage limits stay visible, and predicted likelihoods appear only when supported by validated models.</p></div>
-            <Link href="/methodology">Read the methodology <span aria-hidden="true">↗</span></Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="fq-plan-section">
-        <div className="fq-section-wrap fq-plan-wrap">
-          <div><p className="fq-section-eyebrow">START WITH A FREE DIG</p><h2>Start for free.<br/>Unearth what’s next.</h2><p>Explore possible expansion and contraction signals, plus documented company moves—without paying to get started. When you need deeper research and monitoring, compare the available plans. Paid checkout is available once account and billing services are enabled.</p></div>
-          <div className="fq-plan-summary fq-start-card">
-            <span className="fq-start-card-overline">YOUR FIRST LOOK IS FREE</span>
-            <h3>There’s more beneath the surface.</h3>
-            <p>Start investigating expansion, contraction, and relocation signals with no subscription required for public research.</p>
-            <Link href="/workspace" className="fq-button fq-button-primary">Start for free <span aria-hidden="true">↗</span></Link>
-            <Link href="/pricing" className="fq-button fq-button-secondary">View pricing plans <span aria-hidden="true">→</span></Link>
-            <small className="fq-plan-note">Free public exploration · Paid research plans available</small>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+export default async function LandingPage(){
+ const providers=authProviderAvailability();
+ const email=emailAuthEnabled();
+ const summary=await publicResearchSummary();
+ const jsonLd={"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","@id":publicAppUrl()+"/#organization",name:"FirmQuarry",url:publicAppUrl()+"/",logo:publicAppUrl()+"/icon.svg"},
+ {"@type":"WebSite","@id":publicAppUrl()+"/#website",name:"FirmQuarry",url:publicAppUrl()+"/",publisher:{"@id":publicAppUrl()+"/#organization"}},
+ ]};
+ return <div className="fq-landing fq-premium">
+ <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(jsonLd).replace(/</g,"\\u003c")}}/>
+ <section className="fq-premium-hero">
+  <div className="fq-premium-hero-inner">
+   <div><p className="fq-premium-kicker"><span/> COMPANY &amp; MARKET INTELLIGENCE</p>
+   <h1>Find companies.<br/>Understand <em>what’s changing.</em></h1>
+   <p className="fq-premium-lead">Explore company profiles, government contracts, growth indicators and workforce notices in one research platform. Built for economic developers, business development teams and market researchers.</p>
+   <form className="fq-premium-search" action="/companies" method="get" role="search"><label htmlFor="home-company-search" className="fq-sr-only">Search company name</label><input id="home-company-search" name="q" placeholder="Search a company or legal name"/><button type="submit">Find companies →</button></form>
+   <div className="fq-premium-cta"><Link href="/workspace" className="fq-button fq-button-primary">Start for free <span>↗</span></Link><Link href="/pricing" className="fq-button fq-button-outline">View pricing plans <span>→</span></Link></div>
+   <p className="fq-premium-note">No payment required for public research. {billingEnabled()?"Paid plans from $15/month.":"Paid plans from $15/month when checkout opens."}</p></div>
+   <aside className="fq-premium-preview"><div className="fq-preview-head"><span>FIRMQUARRY</span><span>Research catalog</span></div>
+    <div className="fq-preview-metrics"><div><small>COMPANY RECORDS</small><strong>{summary?Number(summary.companies).toLocaleString():"Explore"}</strong></div><div><small>STORED CONTRACT TRANSACTIONS</small><strong>{summary?Number(summary.transactions).toLocaleString():"Explore"}</strong></div></div>
+    <div className="fq-preview-table-title"><strong>Company directory</strong><Link href="/companies">Browse all →</Link></div>
+    {summary?.profiles.length?<div className="fq-preview-rows">{summary.profiles.slice(0,4).map(p=><Link key={p.slug} href={"/company/"+p.slug}><span className="fq-preview-avatar" aria-hidden="true">{p.name.split(/\s+/).slice(0,2).map(w=>w[0]).join("")}</span><div><strong>{p.name}</strong><small>{[p.industry,p.state].filter(Boolean).join(" · ")||"Company profile"}</small></div><span>↗</span></Link>)}</div>:<p className="fq-preview-fallback">Open the company directory to discover actual available records.</p>}
+    <div className="fq-preview-foot">{summary?.latest?"Latest stored contract action: "+summary.latest:"Coverage and dates are displayed in the workspace."}<Link href="/coverage">Coverage →</Link></div>
+   </aside>
+  </div>
+ </section>
+ <section className="fq-premium-section" id="how-it-works"><div className="fq-section-wrap">
+  <div className="fq-premium-section-head"><p className="fq-section-eyebrow">RESEARCH IN ONE PLACE</p><h2>From search to evidence to outreach.</h2><p>Find promising leads, investigate companies and see exactly which source supports each finding.</p></div>
+  <div className="fq-premium-grid">{capabilities.map(feature=><article key={feature.number}><div className="fq-premium-feature-meta"><span>{feature.number}</span>{feature.name}</div><h3>{feature.title}</h3><p>{feature.text}</p><Link href={feature.href}>{feature.cta} ↗</Link></article>)}</div>
+ </div></section>
+ <section className="fq-premium-section fq-premium-light"><div className="fq-section-wrap fq-premium-split">
+ <div><p className="fq-section-eyebrow">BUILT FOR DECISIONS</p><h2>Better research without enterprise pricing.</h2><p>Economic development teams can prioritize expansion and retention outreach. Business development teams can identify contractors and changing markets. Analysts can compare source-backed company records instead of assembling spreadsheets by hand.</p><Link href="/pricing" className="fq-button fq-button-secondary">Compare plans →</Link></div>
+ <div className="fq-premium-trust"><h3>Research you can defend</h3><p>FirmQuarry distinguishes reported facts, research indicators and calibrated predictions. Government contract obligations are not company revenue; predicted likelihoods appear only when supported by validated models.</p><Link href="/methodology">Source methodology →</Link><Link href="/coverage">Data availability and coverage →</Link></div></div></section>
+ <section className="fq-premium-section"><div className="fq-section-wrap fq-premium-split">
+ <div><p className="fq-section-eyebrow">YOUR RESEARCH WORKSPACE</p><h2>Start researching today.</h2><p>Open the public directory or sign in to your research account. Save, monitor and export research according to your plan.</p><Link href="/workspace" className="fq-button fq-button-primary">Start for free <span>↗</span></Link></div>
+ <aside className="fq-premium-account"><h3>Sign in or create an account</h3>{providers.google?<ProviderSignInButton provider="google" callbackUrl="/workspace"/>:null}{providers.github?<ProviderSignInButton provider="github" callbackUrl="/workspace"/>:null}{email?<><Link className="provider-button" href="/sign-in?next=/workspace">Sign in with email</Link><Link href="/sign-up">Create a free account →</Link></>:null}<Link href="/companies">Continue without an account →</Link></aside>
+ </div></section>
+ </div>;
 }
