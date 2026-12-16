@@ -65,11 +65,11 @@ describe("sellable FirmQuarry V1", () => {
     expect(button).toContain("/sign-in?next=");
     expect(button).toContain("checkoutPlan=");
     const checkout = read("app/api/billing/checkout/route.ts");
-    expect(checkout).toContain("{CHECKOUT_SESSION_ID}");
+    expect(checkout).toContain("checkout=success");
     expect(checkout).toContain("mode: \"subscription\"");
     const webhook = read("app/api/billing/webhook/route.ts");
-    expect(webhook).toContain("stripe.subscriptions.retrieve(subscription)");
-    expect(webhook).toContain("stripeSubscription.status");
+    expect(webhook).toContain("stripe.subscriptions.retrieve(id)");
+    expect(webhook).toContain("subscription.status");
     const status = read("app/api/billing/status/route.ts");
     expect(status).toContain("resolveViewer");
     expect(read("components/CheckoutActivationStatus.tsx")).toContain("Activating your subscription");

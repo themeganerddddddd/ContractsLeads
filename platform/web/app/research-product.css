@@ -1,5 +1,5 @@
 
-/* BusinessCurrent geographic research desk and unified screener extension.
+/* FirmQuarry geographic research desk and unified screener extension.
    Independent layout patterns; no third-party UI code or simulated records. */
 :root{--bc-accent:#0a777a;--bc-accent-dark:#07585c;--bc-accent-soft:#e5f3f1;--bc-canvas:#f3f6f7;--bc-slate:#143344;--bc-border:#dae5e8;}
 .bc-app-shell{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}

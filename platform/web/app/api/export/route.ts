@@ -21,5 +21,5 @@ export async function GET(request: NextRequest) {
   const result = await searchContracts(input, plan, true);
   const rows = result.rows.slice(0, remaining);
   await query("INSERT INTO exports (user_id,format,row_count) VALUES ($1,'csv',$2)", [userId, rows.length]);
-  return new Response(contractsToCsv(rows), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="federal-contracts-${new Date().toISOString().slice(0,10)}.csv"`, "cache-control": "private, no-store" } });
+  return new Response(contractsToCsv(rows), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="firmquarry-contracts-${new Date().toISOString().slice(0,10)}.csv"`, "cache-control": "private, no-store" } });
 }

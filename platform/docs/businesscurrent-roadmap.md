@@ -1,4 +1,4 @@
-# BusinessCurrent post-launch roadmap
+# FirmQuarry post-launch roadmap
 
 This backlog deliberately excludes the sellable V1 release. Items move into delivery only after customer validation, source review, and an explicit implementation plan.
 

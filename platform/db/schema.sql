@@ -17,3 +17,5 @@
 \ir migrations/0015_location_business_change.sql
 \ir migrations/0015a_storage_headroom.sql
 \ir migrations/0016_businesscurrent_retention.sql
+\ir migrations/0017_firmquarry_auth.sql
+\ir migrations/0018_firmquarry_stripe_customers.sql

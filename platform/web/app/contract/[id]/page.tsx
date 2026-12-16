@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DatabaseNotice } from "@/components/DatabaseNotice";
@@ -11,7 +11,7 @@ import { getContractProfile } from "@/lib/profiles";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }, parent: ResolvingMetadata): Promise<Metadata> {
   const { id } = await params;
   if (!process.env.DATABASE_URL) return {title:"Contract detail unavailable",robots:{index:false}};
   try {
@@ -23,7 +23,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     return {
       title: `${name}: ${description} — Government contract`,
       description: `Federal contract details for ${name}. View award history, transaction obligations, modifications, buyer and official sources.`,
-      alternates: { canonical: `/contract/${id}` },
+      alternates: { canonical: `/contract/${award.id}` },
+      openGraph: { type: "website", siteName: "FirmQuarry", url: `/contract/${award.id}`, images: (await parent).openGraph?.images },
       robots: { index: !award.is_demo, follow: true },
     };
   } catch {

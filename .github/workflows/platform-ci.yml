@@ -48,6 +48,8 @@ jobs:
         run: npm ci
       - working-directory: platform/web
         run: npm test
+        env:
+          FIRMQUARRY_TEST_DATABASE_URL: postgresql://federal_intel:federal_intel@localhost:5432/federal_intel
       - working-directory: platform/web
         run: npm run typecheck
       - working-directory: platform/web

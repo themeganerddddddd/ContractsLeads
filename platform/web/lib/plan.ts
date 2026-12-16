@@ -34,6 +34,9 @@ export async function resolveViewer(): Promise<ViewerContext> {
       subscriptionStatus: "development",
       hasBillingAccount: false,
     };
+  const stripeProvider = process.env.BILLING_ENABLED === "true" && process.env.STRIPE_MODE !== "live"
+    ? "stripe_test"
+    : "stripe";
   const rows = await query<{
     plan: string;
     status: string;
@@ -42,11 +45,11 @@ export async function resolveViewer(): Promise<ViewerContext> {
   }>(
     `SELECT plan,status,
        (status IN ('active','trialing') AND (period_end IS NULL OR period_end > now())) AS entitled,
-       (provider='stripe' AND provider_customer_id IS NOT NULL) AS has_billing_account
-     FROM subscriptions WHERE user_id=$1
+       (provider=$2 AND provider_customer_id IS NOT NULL) AS has_billing_account
+     FROM subscriptions WHERE user_id=$1 AND (provider NOT IN ('stripe','stripe_test') OR provider=$2)
      ORDER BY (status IN ('active','trialing') AND (period_end IS NULL OR period_end > now())) DESC,
        updated_at DESC LIMIT 1`,
-    [userId],
+    [userId, stripeProvider],
   );
   const subscription = rows[0];
   return {
