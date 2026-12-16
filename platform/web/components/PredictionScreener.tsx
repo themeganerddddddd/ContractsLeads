@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { RecentBusinessEvidence } from "@/components/RecentBusinessEvidence";
 import { MarketFilterBar } from "@/components/MarketFilterBar";
 import { RankingsEmptyState } from "@/components/RankingsEmptyState";
 import { Pagination } from "@/components/Pagination";
@@ -82,7 +83,7 @@ function RankedSignalsTable({kind,rows,page}:{kind:PredictionKind;rows:Predictio
       <th scope="col">Contracts vs. normal</th>
       {kind==="contraction"?<th scope="col">WARN / retention alerts</th>:null}
       <th scope="col">Likelihood / indication</th><th scope="col">Key evidence</th>
-      <th scope="col">12M obligations</th><th scope="col">Latest evidence</th><th scope="col" aria-label="Open company"/>
+      <th scope="col">12M obligations</th><th scope="col">Latest recorded signal</th><th scope="col" aria-label="Open company"/>
     </tr></thead>
     <tbody>{rows.map((row,index)=>{
       const item=assessment(row,kind);
@@ -151,7 +152,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
   kind:PredictionKind;searchParams:Promise<RawParams>;dashboard?:boolean;
 }){
   const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);
-  const input=parsePredictionInput(raw);
+  const input=parsePredictionInput({...raw,rank:raw.rank??"recent"});
   const copy=CONTENT[kind];
   const path=kind==="expansion"?"/predicted-expansion":kind==="moves"?"/predicted-moves":"/predicted-contraction";
   const values={...input};
@@ -188,13 +189,14 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
     <Tabs kind={kind} values={values}/>
     <ResearchFreshnessNote freshness={freshness}/>
     <MarketFilterBar action={path} values={values} industries={industries} knownCounties={counties} otherStates={states} mode="radar" />
+    {kind!=="moves" ? <RecentBusinessEvidence kind={kind} values={values}/> : null}
     <section className="terminal-result-pane">
       <div className="terminal-result-head">
         <div><p className="terminal-eyebrow">{copy.index} / RANKED {copy.signal.toUpperCase()} INTELLIGENCE</p>
         <h2>{dashboard ? "Expansion watchlist" : title + " · ranked companies"}</h2>
         <p>{unavailable
           ?"No unverified company or likelihood data is substituted while the source is disconnected."
-          :"Validated probabilities appear first when available; other rows can show descriptive evidence or material changes in company-specific contract activity. A procurement cue is not a prediction."}</p></div>
+          :input.rank==="recent"?"Newest recorded signal dates first. Change the sort to compare evidence strength or validated likelihood where available. A procurement cue is not a prediction.":"Validated probabilities appear first when available; other rows can show descriptive evidence or material changes in company-specific contract activity. A procurement cue is not a prediction."}</p></div>
         {!unavailable ? <div className="terminal-result-meta">
           <strong>{(data?.visibleTotal||0).toLocaleString()}</strong>
           <span>visible signals</span>
