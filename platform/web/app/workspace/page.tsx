@@ -11,7 +11,7 @@ function signal(row:PredictionCompanyRow,type:HomeSignal["type"]):HomeSignal {
  const date=type==="expansion"?row.expansion_date:type==="movement"?row.relocation_date:row.contraction_date;
  const validated=row.probability_eligible===true && row.model_status==="active" && row.prediction_sufficiency==="sufficient" && row.probability!=null;
  return {id:row.id,name:row.canonical_name,slug:row.slug,sector:row.industry_name||"Industry not reported",location:row.location_label||"Not reported",
-   observedState:row.location_state||"",observedCounty:row.location_county||"",signalDate:date||"",
+   observedState:row.location_state||"",observedCounty:row.location_county||"",signalDate:row.evidence_date||date||"",
    score,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
 }
 export default async function WorkspacePage({searchParams}:{searchParams:Promise<RawParams>}){
