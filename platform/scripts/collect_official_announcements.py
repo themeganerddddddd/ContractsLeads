@@ -42,7 +42,16 @@ def clean_record(item, source):
     title = re.sub(r"\s+", " ", str(item.get("title") or "")).strip()[:250]
     if not title:
         return None
-    return {"source":label,"source_url":url,"published_date":published.isoformat(),"title":title}
+    result = {"source":label,"source_url":url,"published_date":published.isoformat(),"title":title}
+    recipient = str(item.get("recipient_name") or "").strip()[:220]
+    if recipient:
+        result["recipient"] = recipient
+        result["contract_number"] = str(item.get("contract_number") or "")[:100]
+        result["modification"] = str(item.get("modification_number") or "")[:100]
+        amount = item.get("award_amount")
+        if isinstance(amount,(int,float)) and not isinstance(amount,bool) and 0 <= amount <= 1e15:
+            result["announced_amount"] = amount
+    return result
 
 
 def collect(source):
@@ -51,7 +60,18 @@ def collect(source):
         # bypass a blocked article or reuse third-party structured data.
         with war_contracts._http_session() as session:
             rows, _ = war_contracts._discover_with_fallback(session, {})
-            return rows
+            records = list(rows)
+            for announcement in rows[:8]:
+                try:
+                    response = session.get(announcement["url"],timeout=(5,12))
+                    if response.status_code != 200:
+                        continue
+                    for award in war_contracts.parse_article(response.text,announcement["url"],announcement["announcement_date"],announcement["title"]):
+                        if award.get("recipient_name"):
+                            records.append({**award,"title":announcement["title"]})
+                except Exception:
+                    continue
+            return records
     response = diu.get(diu.INDEX_URL)
     return diu.discover_announcements(response.text)
 
@@ -67,7 +87,8 @@ def main():
             try:
                 rows = [record for item in collect(source) if (record:=clean_record(item,source))]
                 for item in rows[:100]:
-                    key = "news:"+hashlib.sha256(item["source_url"].encode()).hexdigest()
+                    identity = "|".join(str(item.get(field,"")) for field in ("source_url","recipient","contract_number","modification","announced_amount"))
+                    key = "news:"+hashlib.sha256(identity.encode()).hexdigest()
                     conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata,records_seen,records_written)
                       VALUES (%s,%s,'success',%s,1,1)
                       ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET metadata=EXCLUDED.metadata,updated_at=now()""",
