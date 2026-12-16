@@ -59,6 +59,14 @@ jobs:
         run: |
           python -m scripts.recover_daily_data preflight
           python -m movements sync --source maryland-commerce --limit 25
+      - name: Enrich exact-UEI public company profiles
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        working-directory: platform
+        env:
+          SAM_PUBLIC_API_KEY: ${{ secrets.SAM_PUBLIC_API_KEY }}
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m scripts.sam_public_enrichment
       - name: Recover one contiguous historical day
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         working-directory: platform
