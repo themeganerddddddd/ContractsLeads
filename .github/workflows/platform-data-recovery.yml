@@ -1,0 +1,66 @@
+name: FirmQuarry bounded data recovery
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/platform-data-recovery.yml"]
+  schedule:
+    - cron: "35 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-procurement-ingestion
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PLATFORM_DATABASE_DIRECT_URL: ${{ secrets.PLATFORM_DATABASE_DIRECT_URL }}
+      DATABASE_CAPACITY_BYTES: ${{ vars.FIRMQUARRY_DATABASE_CAPACITY_BYTES || '1250000000' }}
+      DATABASE_CAPACITY_WARNING_FRACTION: "0.60"
+      DATABASE_CAPACITY_STOP_FRACTION: "0.72"
+      DATABASE_CAPACITY_CRITICAL_FRACTION: "0.90"
+      ALERT_EMAIL_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r platform/requirements.txt
+      - name: Verify existing storage headroom
+        id: preflight
+        working-directory: platform
+        run: python -m scripts.recover_daily_data preflight
+      - name: Collect recent bounded U.S. sample (not complete coverage)
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        working-directory: platform
+        run: python -m scripts.recover_daily_data sample
+      - name: Refresh Maryland workforce notices
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m movements sync --source maryland-warn --limit 25
+      - name: Refresh Virginia workforce notices
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m movements sync --source virginia-warn --limit 25
+      - name: Refresh documented expansion announcements
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m movements sync --source maryland-commerce --limit 25
+      - name: Recover one contiguous historical day
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        working-directory: platform
+        timeout-minutes: 25
+        run: python -m scripts.recover_daily_data catchup
