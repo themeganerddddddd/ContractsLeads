@@ -15,7 +15,7 @@ export async function getResearchFreshness(): Promise<ResearchFreshness | null> 
       SELECT
         (SELECT max(action_date)::text FROM transactions WHERE NOT is_demo AND NOT is_benchmark) AS "lastContractAction",
         (SELECT max(GREATEST(created_at,updated_at))::date::text FROM transactions WHERE NOT is_demo AND NOT is_benchmark) AS "lastContractImport",
-        (SELECT max(as_of_date)::text FROM business_change_assessments WHERE score IS NOT NULL) AS "lastAssessment",
+        (SELECT max(as_of_date)::text FROM movement_assessments WHERE model_version='company-change-indication-v2' AND score IS NOT NULL) AS "lastAssessment",
         (SELECT max(completed_at)::date::text FROM ingestion_runs WHERE status='success' AND source='usaspending') AS "lastSuccessfulSync"
     `);
     return row || null;
