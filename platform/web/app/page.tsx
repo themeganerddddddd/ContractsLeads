@@ -15,7 +15,8 @@ const capabilities=[
  {number:"03",name:"Retention",title:"Know who needs attention",text:"Research contract slowdowns and workforce reduction notices, with dates and links to the original evidence.",href:"/predicted-contraction",cta:"Explore retention"},
  {number:"04",name:"Government contracts",title:"Follow awarded business",text:"Review recent official US federal awards, historical transactions and agency announcements without confusing award values with revenue.",href:"/contracts",cta:"Browse contracts"},
  {number:"05",name:"Workforce notices",title:"Research reported layoffs",text:"Search published state workforce notices by employer and geography. Investigate the original filings before reaching out.",href:"/workforce-notices",cta:"Browse notices"},
- {number:"06",name:"Documented movement",title:"Follow actual business changes",text:"Explore documented moves and supported locations; keep observed activity separate from speculative forecasts.",href:"/business-change?tab=moving",cta:"Explore business changes"},
+ {number:"06",name:"Corporate filings",title:"Follow corporate disclosures",text:"Investigate SEC filings, public offering notices and issuer activity directly from EDGAR. Confirm outcomes in original documents.",href:"/corporate-filings",cta:"Explore filings"},
+ {number:"07",name:"Documented movement",title:"Follow actual business changes",text:"Explore documented moves and supported locations; keep observed activity separate from speculative forecasts.",href:"/business-change?tab=moving",cta:"Explore business changes"},
 ] as const;
 
 export default async function LandingPage(){
