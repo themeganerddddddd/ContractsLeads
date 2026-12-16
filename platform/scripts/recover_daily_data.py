@@ -43,10 +43,10 @@ def main() -> int:
         if args.mode == "preflight":
             return 0
         yesterday = datetime.now(timezone.utc).date() - timedelta(days=1)
-        service = IngestionService(repo, USAspendingClient(settings.usaspending_base_url, settings.page_limit),
+        service = IngestionService(repo, USAspendingClient(settings.usaspending_base_url, settings.page_limit, order="desc" if args.mode == "sample" else "asc"),
                                    settings.overlap_days, batch_size=min(settings.batch_size, 100), capacity_guard=guard)
         if args.mode == "sample":
-            result = service.recovery_sample(yesterday, max_records=100)
+            result = service.recovery_sample(yesterday, max_records=500)
             print(json.dumps(result, default=str))
             return 0 if result["status"] in ("success", "partial") and not result["failed"] else 2
         checkpoint = repo.last_successful_checkpoint("usaspending")
