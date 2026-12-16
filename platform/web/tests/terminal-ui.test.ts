@@ -30,8 +30,10 @@ describe("location-first institutional intelligence terminal",()=>{
     expect(filter).toContain('name="country"');
     expect(filter).toContain('name="state"');
     expect(filter).toContain('name="county"');
-    expect(filter).toContain('["MD","Maryland"]');
-    expect(filter).toContain('["LA","Louisiana"]');
+    const states=read("lib/us-states.ts");
+    expect(filter).toContain("@/lib/us-states");
+    expect(states).toContain('["MD","Maryland"]');
+    expect(states).toContain('["LA","Louisiana"]');
     expect(filter).not.toContain("@/lib/db");
   });
   it("does not repeat the unrelated Montgomery County archive across nationwide radar screens",()=>{
