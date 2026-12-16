@@ -57,7 +57,7 @@ export function CompanyContactsCard({
           </div>
         </div>
       ) : <p className="fq-contact-empty">No public professional contact name is listed for {companyName}.</p>}
-      {websiteLink ? <p className="fq-contact-company-website">Company website: <a href={websiteLink} target="_blank" rel="noopener noreferrer">Visit listed website ↗</a>{sam?.website===websiteLink ? <> · <a href={sam.sourceUrl} target="_blank" rel="noopener noreferrer">SAM listing, checked {sam.checkedDate}</a></>:null}</p> : null}
+      {websiteLink ? <p className="fq-contact-company-website">Company website: <a href={websiteLink} target="_blank" rel="noopener noreferrer">Visit listed website ↗</a>{sam && sam.website===websiteLink ? <> · <a href={sam.sourceUrl} target="_blank" rel="noopener noreferrer">SAM listing, checked {sam.checkedDate}</a></>:null}</p> : null}
       <p className="fq-contact-disclosure">Only public professional directory records matched to the company’s exact UEI appear here. Separately licensed PitchBook contacts are not republished. <Link href="/methodology">Source methodology ↗</Link></p>
     </section>
   );
