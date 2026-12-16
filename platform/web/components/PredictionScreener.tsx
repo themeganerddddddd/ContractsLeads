@@ -15,6 +15,8 @@ import {
 import { compactMoney, dateLabel, reported } from "@/lib/format";
 import { assessProcurementMomentum } from "@/lib/procurement-baseline";
 import { marketHref, type MarketFilterValues } from "@/lib/market-filters";
+import { getResearchFreshness } from "@/lib/research-freshness";
+import { ResearchFreshnessNote } from "@/components/ResearchFreshnessNote";
 import { resolveViewer } from "@/lib/plan";
 
 type RawParams = Record<string,string|string[]|undefined>;
@@ -148,7 +150,7 @@ function Tabs({kind,values}:{kind:PredictionKind;values:MarketFilterValues}){
 export async function PredictionScreener({kind,searchParams,dashboard=false}:{
   kind:PredictionKind;searchParams:Promise<RawParams>;dashboard?:boolean;
 }){
-  const raw=await searchParams;
+  const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);
   const input=parsePredictionInput(raw);
   const copy=CONTENT[kind];
   const path=kind==="expansion"?"/predicted-expansion":kind==="moves"?"/predicted-moves":"/predicted-contraction";
@@ -184,6 +186,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
       </div>
     </section> : null}
     <Tabs kind={kind} values={values}/>
+    <ResearchFreshnessNote freshness={freshness}/>
     <MarketFilterBar action={path} values={values} industries={industries} knownCounties={counties} otherStates={states} mode="radar" />
     <section className="terminal-result-pane">
       <div className="terminal-result-head">
