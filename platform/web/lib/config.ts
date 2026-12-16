@@ -47,20 +47,21 @@ export function validateRuntimeConfig(
     );
   }
   if (env.BILLING_ENABLED === "true") {
+    if (env.AUTH_ENABLED !== "true") throw new Error("Production billing requires enabled authentication");
     const missingBilling = billingRequired.filter((name) => !env[name]?.trim());
     if (missingBilling.length) {
       throw new Error(
         `Enabled billing is missing configuration: ${missingBilling.join(", ")}`,
       );
     }
+    if (!stripeModeMatchesKey(env)) throw new Error("Stripe key does not match the configured billing mode");
   }
 
-  const unsafeOverride = env.ALLOW_UNSAFE_PRODUCTION_MOCKS === "true";
   const unsafe: string[] = ["DEV_AUTH", "DEV_STRIPE"].filter(
     (name) => env[name] === "true",
   );
   if (env.DEV_PLAN?.trim()) unsafe.push("DEV_PLAN");
-  if (unsafe.length && !unsafeOverride) {
+  if (unsafe.length) {
     throw new Error(
       `Production mock modes are forbidden: ${unsafe.join(", ")}`,
     );
@@ -76,11 +77,16 @@ export function developmentMockEnabled(
   env: RuntimeEnvironment = process.env,
 ): boolean {
   if (env[name] !== "true") return false;
-  return !isProduction(env) || env.ALLOW_UNSAFE_PRODUCTION_MOCKS === "true";
+  return !isProduction(env);
 }
 
 export function billingEnabled(env: RuntimeEnvironment = process.env): boolean {
   return env.BILLING_ENABLED === "true";
+}
+
+export function stripeModeMatchesKey(env: RuntimeEnvironment = process.env): boolean {
+  const mode = env.STRIPE_MODE || "test";
+  return (mode === "test" || mode === "live") && new RegExp(`^(sk|rk)_${mode}_`).test(env.STRIPE_SECRET_KEY || "");
 }
 
 export function authEnabled(env: RuntimeEnvironment = process.env): boolean {
@@ -112,9 +118,7 @@ export function developmentPlan(
   env: RuntimeEnvironment = process.env,
 ): string | undefined {
   if (!env.DEV_PLAN?.trim()) return undefined;
-  return !isProduction(env) || env.ALLOW_UNSAFE_PRODUCTION_MOCKS === "true"
-    ? env.DEV_PLAN
-    : undefined;
+  return isProduction(env) ? undefined : env.DEV_PLAN;
 }
 
 export function publicAppUrl(env: RuntimeEnvironment = process.env): string {

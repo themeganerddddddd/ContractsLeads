@@ -1,23 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 export function BillingButton({
   plan,
   billing = "monthly",
   children,
-  autoStart = false,
 }: {
   plan: string;
   billing?: "monthly" | "annual";
   children: React.ReactNode;
-  autoStart?: boolean;
 }) {
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const started = useRef(false);
 
-  const begin = useCallback(async () => {
+  async function begin() {
     if (started.current) return;
     started.current = true;
     setPending(true);
@@ -46,11 +44,7 @@ export function BillingButton({
       started.current = false;
       setPending(false);
     }
-  }, [billing, plan]);
-
-  useEffect(() => {
-    if (autoStart) void begin();
-  }, [autoStart, begin]);
+  }
 
   return <div className="billing-action"><button className="button primary" type="button" onClick={begin} disabled={pending}>{children}</button><small aria-live="polite">{status}</small></div>;
 }

@@ -5,9 +5,9 @@ export const revalidate = 86400;
 
 const PAGE_SIZE = 20000;
 const PUBLIC_PAGES = [
-  "", "/companies", "/contracts", "/predicted-expansion", "/predicted-moves",
+  "/", "/companies", "/contracts", "/predicted-expansion",
   "/predicted-contraction", "/locations", "/business-change", "/movements",
-  "/business-formation", "/industries", "/agencies", "/coverage", "/data-coverage",
+  "/business-formation", "/industries", "/agencies", "/coverage",
   "/methodology", "/pricing",
 ] as const;
 
@@ -40,7 +40,7 @@ const SQL: Record<string, string> = {
 export async function GET(_request: Request, { params }: { params: Promise<Params> }) {
   const { section, page: rawPage } = await params;
   const match = /^(0|[1-9]\d*)\.xml$/.exec(rawPage);
-  if (!match || (section !== "public" && !(section in SQL))) return new Response("Not found", { status: 404 });
+  if (!match || (section !== "public" && !Object.hasOwn(SQL, section))) return new Response("Not found", { status: 404 });
   const page = Number(match[1]);
   if (!Number.isSafeInteger(page) || page > 10000 || (section === "public" && page !== 0)) return new Response("Not found", { status: 404 });
 

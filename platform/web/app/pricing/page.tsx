@@ -40,7 +40,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
     {checkout === "success" && validCheckoutPlan ? <CheckoutActivationStatus intendedPlan={validCheckoutPlan} /> : null}
     {checkout === "cancelled" ? <section className="checkout-state"><h2>Checkout cancelled</h2><p>No charge was made. Your current plan is unchanged.</p></section> : null}
-    {validCheckoutPlan && checkout !== "success" && viewer.plan === "free" && checkoutAvailable ? <section className="checkout-resume"><p>Continuing to {displayPlan[validCheckoutPlan]} checkout…</p><BillingButton plan={validCheckoutPlan} billing={billing} autoStart>Continue to secure checkout</BillingButton></section> : null}
+    {validCheckoutPlan && !checkout && viewer.user && viewer.plan === "free" && checkoutAvailable ? <section className="checkout-resume"><p>Continue with {displayPlan[validCheckoutPlan]}.</p><BillingButton plan={validCheckoutPlan} billing={billing}>Continue to secure checkout</BillingButton></section> : null}
 
     {!billingEnabled() ? <p className="fq-public-preview-notice">Public research preview: the Free plan’s search-result and history limits are temporarily lifted while billing is unavailable. Paid features, downloads, saved-work permissions and future plan limits remain unchanged.</p> : null}
 

@@ -90,7 +90,7 @@ describe("production configuration", () => {
       validateRuntimeConfig({
         ...completeProduction,
         BILLING_ENABLED: "true",
-        STRIPE_SECRET_KEY: "secret",
+        STRIPE_SECRET_KEY: "sk_test_fixture",
         STRIPE_WEBHOOK_SECRET: "secret",
         STRIPE_PRICE_LOCAL_MONTHLY: "p1",
         STRIPE_PRICE_LOCAL_ANNUAL: "p2",
@@ -116,6 +116,7 @@ describe("production configuration", () => {
         DEV_AUTH: "true",
       }),
     ).toBe(false);
+    expect(developmentMockEnabled("DEV_STRIPE", { NODE_ENV: "production", DEV_STRIPE: "true", ALLOW_UNSAFE_PRODUCTION_MOCKS: "true" })).toBe(false);
     expect(developmentPlan({ APP_ENV: "development", DEV_PLAN: "pro" })).toBe(
       "pro",
     );

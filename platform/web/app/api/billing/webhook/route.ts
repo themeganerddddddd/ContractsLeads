@@ -1,39 +1,86 @@
 import type Stripe from "stripe";
 import { withTransaction } from "@/lib/db";
-import { stripeClient } from "@/lib/stripe";
+import { planForStripePrice, stripeClient } from "@/lib/stripe";
 
-function planForPrice(priceId: string | undefined): string {
-  const pairs: Array<[string|undefined,string]> = [[process.env.STRIPE_PRICE_LOCAL_MONTHLY,"local"],[process.env.STRIPE_PRICE_LOCAL_ANNUAL,"local"],[process.env.STRIPE_PRICE_PRO_MONTHLY,"pro"],[process.env.STRIPE_PRICE_PRO_ANNUAL,"pro"],[process.env.STRIPE_PRICE_ANALYST_MONTHLY,"analyst"]];
-  return pairs.find(([id])=>id===priceId)?.[1] || "free";
+function subscriptionId(event: Stripe.Event): string | null {
+  switch (event.type) {
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+    case "customer.subscription.paused":
+    case "customer.subscription.resumed":
+      return event.data.object.id;
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded":
+    case "checkout.session.async_payment_failed":
+    case "invoice.paid":
+    case "invoice.payment_failed": {
+      const object = event.data.object;
+      const subscription = "mode" in object
+        ? object.subscription
+        : object.parent?.subscription_details?.subscription;
+      return typeof subscription === "string" ? subscription : subscription?.id ?? null;
+    }
+    default:
+      return null;
+  }
 }
 
 export async function POST(request: Request) {
-  const stripe=stripeClient(), secret=process.env.STRIPE_WEBHOOK_SECRET, signature=request.headers.get("stripe-signature");
-  if(!stripe||!secret||!signature)return Response.json({error:"Stripe webhook is not configured"},{status:503});
+  const stripe = stripeClient();
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!stripe || !secret) return Response.json({ error: "Billing disabled" }, { status: 503 });
+  const signature = request.headers.get("stripe-signature");
   let event: Stripe.Event;
-  try { event=stripe.webhooks.constructEvent(await request.text(),signature,secret); } catch { return Response.json({error:"Invalid signature"},{status:400}); }
-  const processed=await withTransaction(async(client)=>{
-    const inserted=await client.query("INSERT INTO stripe_events (id,event_type) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING id",[event.id,event.type]);
-    if(!inserted.rowCount)return false;
-    if(event.type.startsWith("customer.subscription.")){
-      const subscription=event.data.object as Stripe.Subscription;
-      const customer=typeof subscription.customer==="string"?subscription.customer:subscription.customer.id;
-      const priceId=subscription.items.data[0]?.price?.id;
-      const item=subscription.items.data[0] as any;
-      await client.query(`INSERT INTO subscriptions (user_id,provider,provider_customer_id,provider_subscription_id,plan,status,period_start,period_end)
-        SELECT user_id,'stripe',$1,$2,$3,$4,to_timestamp($5),to_timestamp($6) FROM subscriptions WHERE provider_customer_id=$1 ORDER BY updated_at DESC LIMIT 1
-        ON CONFLICT (provider,provider_subscription_id) DO UPDATE SET plan=EXCLUDED.plan,status=EXCLUDED.status,period_start=EXCLUDED.period_start,period_end=EXCLUDED.period_end`,
-        [customer,subscription.id,planForPrice(priceId),subscription.status,item.current_period_start||0,item.current_period_end||0]);
-    }
-    if(event.type==="checkout.session.completed"){
-      const session=event.data.object as Stripe.Checkout.Session; const userId=session.metadata?.userId||session.client_reference_id; const subscription=typeof session.subscription==="string"?session.subscription:null; const customer=typeof session.customer==="string"?session.customer:null;
-      if(userId&&subscription&&session.payment_status!=="unpaid"){
-        const stripeSubscription=await stripe.subscriptions.retrieve(subscription);
-        const item=stripeSubscription.items.data[0] as Stripe.SubscriptionItem|undefined;
-        await client.query(`INSERT INTO subscriptions (user_id,provider,provider_customer_id,provider_subscription_id,plan,status,period_start,period_end) VALUES ($1,'stripe',$2,$3,$4,$5,to_timestamp($6),to_timestamp($7)) ON CONFLICT (provider,provider_subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,provider_customer_id=EXCLUDED.provider_customer_id,plan=EXCLUDED.plan,status=EXCLUDED.status,period_start=EXCLUDED.period_start,period_end=EXCLUDED.period_end`,[userId,customer,subscription,planForPrice(item?.price?.id),stripeSubscription.status,item?.current_period_start||0,item?.current_period_end||0]);
-      }
-    }
-    return true;
-  });
-  return Response.json({received:true,processed});
+  try {
+    if (!signature) throw new Error("Missing signature");
+    event = stripe.webhooks.constructEvent(await request.text(), signature, secret);
+  } catch {
+    return Response.json({ error: "Invalid signature" }, { status: 400 });
+  }
+  const live = process.env.STRIPE_MODE === "live";
+  if (event.livemode !== live) return Response.json({ error: "Unexpected Stripe mode" }, { status: 400 });
+  const id = subscriptionId(event);
+  if (!id) return Response.json({ received: true, processed: false });
+
+  try {
+    const processed = await withTransaction(async (db) => {
+      const inserted = await db.query(
+        "INSERT INTO stripe_events (id, event_type) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id",
+        [event.id, event.type],
+      );
+      if (!inserted.rowCount) return false;
+
+      // Stripe can deliver events out of order. Serialize updates and fetch the current state.
+      await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [id]);
+      const subscription = await stripe.subscriptions.retrieve(id);
+      const customer = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id;
+      const provider = live ? "stripe" : "stripe_test";
+      const owner = await db.query<{ user_id: string }>(
+        `SELECT user_id FROM stripe_customers WHERE customer_id = $1 AND livemode = $2
+         UNION SELECT user_id FROM subscriptions
+         WHERE provider = $3 AND provider_subscription_id = $4 AND provider_customer_id = $1`,
+        [customer, live, provider, id],
+      );
+      if (owner.rows.length !== 1) return false;
+      const item = subscription.items.data.length === 1 && !subscription.items.has_more
+        ? subscription.items.data[0]
+        : undefined;
+      const plan = item?.quantity === 1 && item.current_period_end ? planForStripePrice(item.price.id) : "free";
+      await db.query(
+        `INSERT INTO subscriptions (user_id, provider, provider_customer_id, provider_subscription_id, plan, status, period_start, period_end)
+         VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), to_timestamp($8))
+         ON CONFLICT (provider, provider_subscription_id) DO UPDATE SET
+           plan = EXCLUDED.plan, status = EXCLUDED.status, period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end
+         WHERE subscriptions.user_id = EXCLUDED.user_id AND subscriptions.provider_customer_id = EXCLUDED.provider_customer_id`,
+        [owner.rows[0].user_id, provider, customer, id, plan,
+          subscription.status, item?.current_period_start ?? null, item?.current_period_end ?? null],
+      );
+      return true;
+    });
+    return Response.json({ received: true, processed });
+  } catch {
+    console.error("Stripe subscription reconciliation failed");
+    return Response.json({ error: "Subscription reconciliation failed" }, { status: 503 });
+  }
 }

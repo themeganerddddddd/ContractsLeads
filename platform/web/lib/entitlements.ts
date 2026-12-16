@@ -12,6 +12,7 @@ export type Capability = keyof (typeof definitions)["free"];
 export type Entitlements = Record<Capability, number | boolean | null>;
 
 export function normalizePlan(value: string | null | undefined): Plan {
+  if (value === "starter") return "local";
   return planNames.includes(value as Plan) ? (value as Plan) : "free";
 }
 

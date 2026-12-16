@@ -18,6 +18,10 @@ import {
 } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
+export const metadata = {
+  title: "Government business search",
+  robots: { index: false, follow: true },
+};
 type RawParams = Record<string, string | string[] | undefined>;
 
 export default async function SearchPage({

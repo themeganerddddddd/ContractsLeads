@@ -1,3 +1,5 @@
+import type { Metadata, ResolvingMetadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActivityTimeline } from "@/components/ActivityTimeline";
@@ -7,6 +9,19 @@ import { dateLabel, reported } from "@/lib/format";
 import { getProcessProfile } from "@/lib/profiles";
 
 export const dynamic = "force-dynamic";
+const loadProcess = cache(getProcessProfile);
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }, parent: ResolvingMetadata): Promise<Metadata> {
+  const { id } = await params;
+  const data = await loadProcess(id);
+  if (!data) return { robots: { index: false } };
+  const url = `/process/${data.process.id}`;
+  return {
+    title: data.process.title || "Public procurement record",
+    alternates: { canonical: url },
+    openGraph: { type: "website", siteName: "FirmQuarry", url, images: (await parent).openGraph?.images },
+  };
+}
 
 function nativeMoney(value: string | null, currency: string | null): string {
   return value == null ? "Not reported" : `${currency || "Native"} ${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -14,7 +29,7 @@ function nativeMoney(value: string | null, currency: string | null): string {
 
 export default async function ProcessPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getProcessProfile(id);
+  const data = await loadProcess(id);
   if (!data) notFound();
   const p = data.process;
   return <>

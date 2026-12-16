@@ -1625,7 +1625,7 @@ a:focus-visible {
   .company-metrics .metric-card:nth-child(2) strong{font-size:21px}
 }
 
-/* BusinessCurrent commercial product layer. */
+/* FirmQuarry commercial product layer. */
 :root{
   --background:#f3f5f7;
   --surface:#ffffff;
@@ -2072,7 +2072,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,summary:focus-visi
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 
-/* Sellable BusinessCurrent V1 surfaces. */
+/* FirmQuarry account and pricing surfaces. */
 body{overflow-x:hidden}
 .sellable-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,.65fr);gap:clamp(38px,7vw,92px);align-items:center;padding:clamp(68px,8vw,112px) 0 70px}
 .sellable-hero::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:linear-gradient(120deg,#fbfcfe 0%,#f2f6fa 70%,#eaf1f7 100%);border-bottom:1px solid var(--line)}

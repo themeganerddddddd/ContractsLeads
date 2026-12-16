@@ -1,4 +1,4 @@
-# Federal Ledger platform
+# FirmQuarry platform
 
 `platform/` is an isolated, database-backed government procurement and company-intelligence application built from the concepts proven by the Montgomery County tracker. The original `site/`, `data/`, `collectors/`, `pipeline/`, and workflows remain unchanged and deployable.
 
@@ -312,7 +312,7 @@ The default test suite is offline; it does not depend on live federal APIs. When
 
 See `.env.example` for the complete credential-free template. Locally, `DATABASE_URL` and `PLATFORM_DATABASE_DIRECT_URL` use the same Docker database. In production, `DATABASE_URL` must be the provider's pooled web URL and `PLATFORM_DATABASE_DIRECT_URL` the worker/migration URL. USAspending requires no key. Secrets belong in `.env.local`, CI secrets, or Vercel Secret variables—not tracked files.
 
-`APP_ENV=production` enables fail-closed validation, and the same safeguards also activate whenever Node runs in production mode. Production requires the pooled database, public URL, Auth.js secret, explicit `AUTH_ENABLED`, and internal-health credentials. `AUTH_ENABLED=false` supports an anonymous public beta without OAuth credentials; enabling it requires both GitHub OAuth variables. Set `BILLING_ENABLED=false` for the first beta when Stripe is not live; Stripe credentials, price IDs, and webhook secret become mandatory only when `BILLING_ENABLED=true`. `DEV_AUTH` and `DEV_STRIPE` are exact opt-ins and are rejected in production unless `ALLOW_UNSAFE_PRODUCTION_MOCKS=true` is deliberately used for an emergency. A normal deployment must leave that override unset.
+`APP_ENV=production` and production Node runs enforce runtime configuration. Production requires the pooled database, public URL, Auth.js secret, explicit auth and billing flags, and the internal-health credential. Enable authentication after applying the Auth.js migration and configuring Google or GitHub OAuth credentials. Enabled billing requires authentication, the mode-specific Stripe key, price IDs, and webhook secret. Production rejects development mocks and plan overrides. See the [FirmQuarry release notes](docs/firmquarry-launch-and-email.md) for setup.
 
 ## Deployment
 

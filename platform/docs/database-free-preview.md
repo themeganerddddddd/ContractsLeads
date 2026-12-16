@@ -1,4 +1,4 @@
-# BusinessCurrent database-free preview
+# FirmQuarry database-free preview
 
 The `feature/company-intelligence-studio-v2` branch now provides useful pages without connecting to Neon. This is a **degraded mode**, not a full replication of the database-backed product.
 

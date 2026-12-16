@@ -1,4 +1,4 @@
-# Federal Ledger production deployment
+# FirmQuarry production deployment
 
 This repository is the source of truth for the production application.
 
@@ -22,8 +22,11 @@ APP_ENV
 DATABASE_URL
 DATABASE_POOL_MAX
 NEXT_PUBLIC_APP_URL
+AUTH_URL
 AUTH_SECRET
 AUTH_ENABLED
+AUTH_GOOGLE_ID
+AUTH_GOOGLE_SECRET
 AUTH_GITHUB_ID
 AUTH_GITHUB_SECRET
 BILLING_ENABLED
@@ -32,20 +35,20 @@ DEV_AUTH
 DEV_STRIPE
 ```
 
-Set `APP_ENV=production`, `DEV_AUTH=false`, and `DEV_STRIPE=false` in Production. Do not configure `DEV_PLAN` in Vercel. Development auth, billing, and plan overrides are rejected at production runtime unless the separately named `ALLOW_UNSAFE_PRODUCTION_MOCKS=true` emergency override is deliberately enabled. Keep that override unset during normal operation.
+Set `APP_ENV=production`, `DEV_AUTH=false`, and `DEV_STRIPE=false` in Production. Production rejects development overrides. Set `NEXT_PUBLIC_APP_URL` and `AUTH_URL` to `https://www.firmquarry.com`.
 
 Set `AUTH_ENABLED=false` for the anonymous public beta. Public search and profile
 pages remain available, while account APIs return their existing unauthenticated
-responses and no development user is created. To enable GitHub sign-in later, set
-`AUTH_ENABLED=true`, configure both GitHub OAuth variables, and register the callback:
+responses. Before enabling authentication, apply the Auth.js database migration and configure at least one OAuth provider. Register the matching callback:
 
 ```text
-<NEXT_PUBLIC_APP_URL>/api/auth/callback/github
+https://www.firmquarry.com/api/auth/callback/google
+https://www.firmquarry.com/api/auth/callback/github
 ```
 
 Auth.js post-login redirects are constrained to the configured public application origin.
 
-When `BILLING_ENABLED=false`, Stripe is not required and checkout/portal endpoints return a controlled unavailable response. When `BILLING_ENABLED=true`, also configure these Vercel Secret variables:
+When `BILLING_ENABLED=false`, Stripe is optional. Billing requires enabled authentication. Use `STRIPE_MODE=test` with sandbox credentials until live activation has been approved. Configure these variables:
 
 ```text
 STRIPE_SECRET_KEY
