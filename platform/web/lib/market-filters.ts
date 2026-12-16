@@ -26,8 +26,8 @@ export function marketHref(path: string, values: MarketFilterValues) {
   if (values.industry) params.set("industry", values.industry);
   if (values.rank && values.rank !== "likelihood") params.set("rank", values.rank);
   if (values.sort && values.sort !== "government_desc") params.set("sort", values.sort);
-  if (values.recencyDays && values.recencyDays !== 180) params.set("recency", String(values.recencyDays));
-  if (values.horizon && values.horizon !== 180) params.set("horizon", String(values.horizon));
+  if (values.recencyDays != null && values.recencyDays > 0) params.set("recency", String(values.recencyDays));
+  if (values.horizon != null) params.set("horizon", String(values.horizon));
   if (values.governmentMin != null) params.set("government_min", String(values.governmentMin));
   if (values.obligations12mMin != null) params.set("obligations_12m_min", String(values.obligations12mMin));
   if (values.baselineAnnualMin != null) params.set("baseline_annual_min", String(values.baselineAnnualMin));
