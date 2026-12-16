@@ -33,7 +33,7 @@ export async function CompanyDirectory({searchParams,locationFocus=false}:{
         <h1>{locationFocus?"Company locations":"Company directory"}</h1>
         <p>{locationFocus
           ?"Search from the United States down to a state, county or parish. Reported company locations are not necessarily the locations of contract performance."
-          :"Search by company or legal name and screen for government activity, industry and supported corporate changes. Scan the results like an institutional research database."}</p>
+          :"Search by company or legal name and screen for government activity, industry and supported corporate changes. Open any company for its profile, contact information and evidence."}</p>
       </div>
       <div className="terminal-heading-right"><span className="terminal-scope-label">DEFAULT MARKET</span>
         <strong>{input.county?`${input.county}, ${input.state||"US"}`:input.state?`${input.state} / all counties`:input.country==="US"?"United States":input.country==="ALL"?"All countries":input.country}</strong>
@@ -43,7 +43,6 @@ export async function CompanyDirectory({searchParams,locationFocus=false}:{
       <Link href={marketHref("/companies",values)} className={!locationFocus?"is-current":""} aria-current={!locationFocus?"page":undefined}>Company index</Link>
       <Link href={marketHref("/locations",values)} className={locationFocus?"is-current":""} aria-current={locationFocus?"page":undefined}>Locations</Link>
       <Link href={marketHref("/predicted-expansion",values)}>Expansion intelligence</Link>
-      <Link href={marketHref("/predicted-moves",values)}>Movement intelligence</Link>
       <Link href={marketHref("/predicted-contraction",values)}>Retention intelligence</Link>
     </nav>
     <MarketFilterBar action={path} values={values} industries={options?.industries||[]} knownCounties={options?.counties||[]} otherStates={options?.states||[]} mode="directory"/>
