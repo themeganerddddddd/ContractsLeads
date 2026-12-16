@@ -33,9 +33,9 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
    // Attraction considers companies outside the target, but only with a supported destination.
    // This is a bounded first-page research sample, not an exhaustive national candidate universe.
    if(values.state){
-     const national=await searchPredictionCompanies("expansion",{...values,state:undefined,county:undefined,page:1},viewer.plan,viewer.userId);
+     const national=await searchPredictionCompanies("expansion",{...values,state:undefined,county:undefined,city:undefined,page:1},viewer.plan,viewer.userId).catch(()=>null);
      const seen=new Set(signals.filter(s=>s.type==="expansion").map(s=>s.id));
-     for(const item of national.rows){
+     for(const item of national?.rows||[]){
        const prospect=signal(item,"expansion");
        if(prospect.verifiedDestination && !seen.has(prospect.id)){signals.push(prospect);seen.add(prospect.id);}
      }
