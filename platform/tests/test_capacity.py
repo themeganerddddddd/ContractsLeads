@@ -59,3 +59,21 @@ def test_storage_report_includes_totals_counts_and_observed_rates():
     assert report["derived_history_bytes"] == 0
     assert report["permanent_bytes"] == 0
     assert report["archive_eligible_bytes"] == 0
+
+
+def test_incremental_checks_sample_diagnostic_writes_without_skipping_safety():
+    class CountingConnection(FakeConnection):
+        writes = 0
+        def execute(self, sql, params=None):
+            if "INSERT INTO capacity_observations" in sql:
+                self.writes += 1
+            return super().execute(sql, params)
+    conn = CountingConnection(100)
+    guard = CapacityGuard(conn, CapacityThresholds(1000))
+    for _ in range(5):
+        assert guard.check(source_system="test", operation="sync", historical=False)["decision"] == "safe"
+    assert conn.writes == 1
+    conn.size = 950
+    with pytest.raises(CapacityStop):
+        guard.check(source_system="test", operation="sync", historical=False)
+    assert conn.writes == 2
