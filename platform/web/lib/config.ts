@@ -86,7 +86,10 @@ export function billingEnabled(env: RuntimeEnvironment = process.env): boolean {
 
 export function stripeModeMatchesKey(env: RuntimeEnvironment = process.env): boolean {
   const mode = env.STRIPE_MODE || "test";
-  return (mode === "test" || mode === "live") && new RegExp(`^(sk|rk)_${mode}_`).test(env.STRIPE_SECRET_KEY || "");
+  const key = env.STRIPE_SECRET_KEY || "";
+  if (mode === "test") return env.VERCEL_ENV !== "production" && /^(sk|rk|rkcs)_test_/.test(key);
+  if (mode === "live") return (!env.VERCEL_ENV || env.VERCEL_ENV === "production") && /^(sk|rk)_live_/.test(key);
+  return false;
 }
 
 export function authEnabled(env: RuntimeEnvironment = process.env): boolean {

@@ -18,7 +18,8 @@ function subscriptionId(event: Stripe.Event): string | null {
       const object = event.data.object;
       const subscription = "mode" in object
         ? object.subscription
-        : object.parent?.subscription_details?.subscription;
+        : object.parent?.subscription_details?.subscription ??
+          (object as typeof object & { subscription?: string | Stripe.Subscription }).subscription;
       return typeof subscription === "string" ? subscription : subscription?.id ?? null;
     }
     default:
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
       // Stripe can deliver events out of order. Serialize updates and fetch the current state.
       await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [id]);
       const subscription = await stripe.subscriptions.retrieve(id);
+      if (subscription.livemode !== live) return false;
       const customer = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id;
       const provider = live ? "stripe" : "stripe_test";
       const owner = await db.query<{ user_id: string }>(
@@ -67,16 +69,17 @@ export async function POST(request: Request) {
         ? subscription.items.data[0]
         : undefined;
       const plan = item?.quantity === 1 && item.current_period_end ? planForStripePrice(item.price.id) : "free";
-      await db.query(
+      const applied = await db.query(
         `INSERT INTO subscriptions (user_id, provider, provider_customer_id, provider_subscription_id, plan, status, period_start, period_end)
          VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7), to_timestamp($8))
          ON CONFLICT (provider, provider_subscription_id) DO UPDATE SET
            plan = EXCLUDED.plan, status = EXCLUDED.status, period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end
-         WHERE subscriptions.user_id = EXCLUDED.user_id AND subscriptions.provider_customer_id = EXCLUDED.provider_customer_id`,
+         WHERE subscriptions.user_id = EXCLUDED.user_id AND subscriptions.provider_customer_id = EXCLUDED.provider_customer_id
+         RETURNING id`,
         [owner.rows[0].user_id, provider, customer, id, plan,
           subscription.status, item?.current_period_start ?? null, item?.current_period_end ?? null],
       );
-      return true;
+      return Boolean(applied.rowCount);
     });
     return Response.json({ received: true, processed });
   } catch {

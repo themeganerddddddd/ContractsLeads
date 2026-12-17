@@ -49,10 +49,11 @@ describe("Stripe webhook reconciliation", () => {
     mocks.query.mockResolvedValueOnce({ rowCount: 1 })
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({ rows: [{ user_id: "user_fixture" }] })
-      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 1 })
       .mockResolvedValueOnce({ rowCount: 0 });
     mocks.retrieve.mockResolvedValue({
       customer: "cus_fixture",
+      livemode: false,
       status: "past_due",
       items: { has_more: false, data: [{ quantity: 1, price: { id: "price_pro_fixture" }, current_period_start: 100, current_period_end: 200 }] },
     });

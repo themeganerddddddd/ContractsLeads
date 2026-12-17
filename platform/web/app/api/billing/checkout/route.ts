@@ -42,7 +42,8 @@ export async function POST(request: Request) {
   const userId = await ensureDatabaseUser(user);
   const live = process.env.STRIPE_MODE === "live";
   try {
-    if (!validCheckoutPrice(await stripe.prices.retrieve(price), parsed.data.plan, parsed.data.billing)) {
+    const configuredPrice = await stripe.prices.retrieve(price);
+    if (configuredPrice.livemode !== live || !validCheckoutPrice(configuredPrice, parsed.data.plan, parsed.data.billing)) {
       return Response.json({ error: "The selected price is unavailable" }, { status: 503 });
     }
     return await withTransaction(async (db) => {
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
       const openSessions = await stripe.checkout.sessions.list({ customer, status: "open", limit: 1 });
       const openSession = openSessions.data[0];
       if (openSession?.url && openSession.metadata?.price === price) {
-        return Response.json({ url: openSession.url });
+        return Response.json({ url: openSession.url }, { headers: { "Cache-Control": "private, no-store" } });
       }
       if (openSession) {
         return Response.json({ error: "Finish your open checkout or wait for it to expire." }, { status: 409 });
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
         metadata: { price },
       });
       if (!session.url) throw new Error("Checkout did not return a hosted URL");
-      return Response.json({ url: session.url });
+      return Response.json({ url: session.url }, { headers: { "Cache-Control": "private, no-store" } });
     });
   } catch {
     return Response.json({ error: "Checkout is temporarily unavailable" }, { status: 503 });

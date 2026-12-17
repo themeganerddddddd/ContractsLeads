@@ -52,12 +52,16 @@ export async function resolveViewer(): Promise<ViewerContext> {
     [userId, stripeProvider],
   );
   const subscription = rows[0];
+  const [stripeCustomer] = process.env.BILLING_ENABLED === "true" ? await query<{ present: boolean }>(
+    "SELECT EXISTS (SELECT 1 FROM stripe_customers WHERE user_id=$1 AND livemode=$2) AS present",
+    [userId, stripeProvider === "stripe"],
+  ) : [];
   return {
     plan: subscription?.entitled ? normalizePlan(subscription.plan) : "free",
     user,
     userId,
     subscriptionStatus: subscription?.status || null,
-    hasBillingAccount: subscription?.has_billing_account === true,
+    hasBillingAccount: subscription?.has_billing_account === true || stripeCustomer?.present === true,
   };
 }
 
