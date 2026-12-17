@@ -1,6 +1,6 @@
 
 import {Suspense} from "react";
-import {RecentBusinessEvidence} from "@/components/RecentBusinessEvidence";
+import {RecentBusinessEvidence,getRecentBusinessEvidence} from "@/components/RecentBusinessEvidence";
 import {OfficialContractsExplorer} from "@/components/OfficialContractsExplorer";
 import {assessProcurementMomentum} from "@/lib/procurement-baseline";
 import {ResearchHome,type HomeSignal} from "@/components/ResearchHome";
@@ -31,6 +31,15 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
     searchPredictionCompanies("contraction",{...values,page:1},viewer.plan,viewer.userId)]);
    totals={expansion:expansion.visibleTotal,contraction:contraction.visibleTotal};
    signals=[...expansion.rows.map(r=>signal(r,"expansion")),...contraction.rows.map(r=>signal(r,"contraction"))];
+   if(values.rank==="recent"){
+     const sourceKinds=["expansion","contraction"] as const;
+     const sources=await Promise.all(sourceKinds.map(kind=>getRecentBusinessEvidence(kind,values,5,true)));
+     for(const [index,{rows:notices}] of sources.entries()){
+       const type=sourceKinds[index];
+       signals.push(...notices.map(n=>({id:n.id,name:n.observed_name||n.title,slug:"",sector:type==="contraction"?"Official workforce notice":"Official expansion record",location:[n.city,n.state].filter(Boolean).join(", ")||"Not reported",observedState:n.state||"",observedCounty:n.county||"",signalDate:n.date,score:null,cue:type==="contraction"?"Official WARN · match unverified":"Reported expansion · match unverified",probability:null,verifiedDestination:null,destinationState:null,type,sourceNotice:true})));
+     }
+     signals.sort((a,b)=>b.signalDate.localeCompare(a.signalDate));
+   }
    // Attraction considers companies outside the target, but only with a supported destination.
    // This is a bounded first-page research sample, not an exhaustive national candidate universe.
    if(values.state){

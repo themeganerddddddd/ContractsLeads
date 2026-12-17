@@ -3,7 +3,7 @@ name: FirmQuarry bounded data recovery
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/platform-data-recovery.yml"]
+    paths: [".github/workflows/platform-data-recovery.yml", "platform/scripts/refresh_changed_assessments.py"]
   schedule:
     - cron: "35 2,8,14,20 * * *"
   workflow_dispatch:
@@ -102,6 +102,13 @@ jobs:
         run: |
           python -m scripts.recover_daily_data preflight
           python -m movements license-sync --source dc-basic-business-licenses --limit 50
+      - name: Reassess companies with changed evidence
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 5
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m scripts.refresh_changed_assessments
       - name: Refresh UK procurement
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 4
@@ -116,13 +123,6 @@ jobs:
         run: |
           python -m scripts.recover_daily_data preflight
           python -m ingestion eu-sync --limit 100
-      - name: Reassess companies with changed evidence
-        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
-        timeout-minutes: 5
-        working-directory: platform
-        run: |
-          python -m scripts.recover_daily_data preflight
-          python -m scripts.refresh_changed_assessments
       - name: Recover one contiguous historical day
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         working-directory: platform

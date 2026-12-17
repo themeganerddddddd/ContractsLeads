@@ -182,7 +182,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
 ), warn_events AS MATERIALIZED (
   SELECT DISTINCT ON (ec.company_id,e.id)
     ec.company_id,e.id,e.jobs_affected,
-    COALESCE(e.effective_start_date,e.announced_date) AS event_date,
+    COALESCE(e.announced_date,e.event_date) AS event_date,
     src.original_url
   FROM company_event_companies ec
   JOIN company_events e ON e.id=ec.event_id
@@ -203,7 +203,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
 ), warn_activity AS MATERIALIZED (
   SELECT company_id,count(*)::integer AS notice_count_24m,
     COALESCE(sum(jobs_affected),0)::integer AS jobs_affected_24m,
-    max(event_date)::text AS latest_warn_date,
+    max(event_date) FILTER (WHERE event_date <= current_date)::text AS latest_warn_date,
     (array_agg(original_url ORDER BY event_date DESC NULLS LAST)
       FILTER (WHERE original_url ~ '^https://'))[1] AS latest_warn_source_url
   FROM warn_events GROUP BY company_id
@@ -455,7 +455,7 @@ export async function searchPredictionCompanies(
     ? "(s.warn_notice_count_24m > 0 OR s.has_confirmed_contraction)"
     : "false";
   filters.clauses.push(`(s.${scoreColumn}_score IS NOT NULL OR (cp.probability IS NOT NULL AND cp.data_sufficiency = 'sufficient' AND pm.probability_eligible = true AND pm.status = 'active') OR ${contractCue} OR ${officialWarnCue})`);
-  const evidenceDate = `GREATEST(s.${scoreColumn}_date::date, CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END, ${kind === "contraction" ? "s.latest_warn_date::date" : "NULL::date"}, CASE WHEN pm.probability_eligible = true AND pm.status = 'active' AND cp.data_sufficiency = 'sufficient' AND cp.probability IS NOT NULL THEN cp.as_of_date::date END)`;
+  const evidenceDate = `GREATEST(CASE WHEN s.${scoreColumn}_score IS NOT NULL THEN s.${scoreColumn}_date::date END, CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END, ${kind === "contraction" ? "s.latest_warn_date::date" : "NULL::date"}, CASE WHEN pm.probability_eligible = true AND pm.status = 'active' AND cp.data_sufficiency = 'sufficient' AND cp.probability IS NOT NULL THEN cp.as_of_date::date END)`;
   if (input.recencyDays) {
     filters.add(
       `${evidenceDate} >= current_date - (?::integer * interval '1 day')`,
