@@ -1,6 +1,6 @@
 # FirmQuarry Stripe launch readiness
 
-**Production payments are disabled.** The existing Stripe account still needs to be connected and audited. This implementation was exercised with an isolated Neon branch and a temporary Stripe sandbox expiring December 24, 2026. Keep sandbox customers and prices in that environment.
+**Production payments are disabled.** The owner's Stripe sandbox has been audited and configured in Stripe Dashboard. The application was exercised with an isolated Neon branch and a separate temporary Stripe sandbox expiring December 24, 2026. The application preview still uses that temporary account. Keep each sandbox's customer IDs, prices, and credentials together.
 
 ## Catalog and entitlements
 
@@ -32,7 +32,7 @@ Use Vercel Sensitive variables for `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRE
 
 Inventory the selected Stripe account's products and prices before creating anything. Match exact plan, currency, amount, recurrence, and licensed billing. Reuse compatible products and prices. Resolve ambiguous matches with the account owner before making changes.
 
-Configure the portal to show billing invoices and payment-method updates, limit plan changes to the five prices, and cancel at the end of the period. The sandbox uses immediate prorated plan changes. The owner should approve that behavior before repeating it in live settings.
+Configure the portal to show billing invoices and payment-method updates, limit plan changes to the five prices, and cancel at the end of the period. The temporary sandbox portal uses immediate prorated plan changes. The owner's sandbox portal has invoice history, payment method updates and period-end cancellation enabled. The portal's price allowlist still needs to be applied and verified in the owner's sandbox. The owner should approve plan-change proration before it is configured for live payments.
 
 Register the snapshot webhook at `/api/billing/webhook` with the application's Stripe API version and these events.
 
@@ -46,5 +46,7 @@ The temporary sandbox has an isolated ten-event destination. Vercel returns a si
 
 - Hosted Starter Checkout displayed $15 per month at desktop and mobile sizes. The unclaimed sandbox did not present the hosted payment form. Signed subscription events activated the Starter entitlement when a documented Stripe test payment method was used.
 - Stripe's real test events exercised plan upgrades and downgrades, scheduled and terminal cancellations, a declined first invoice, and recovery after paying that invoice. The API denied portal access to a second account, and duplicate signed events were ignored.
-- The temporary account's limited API key blocked test-clock creation. Complete clock-driven successful and failed renewals, hosted test-card entry, portal changes through the customer UI, and direct webhook delivery with the connected sandbox.
+- The owner's sandbox initially had no products or prices. Three products and five matching test prices were created and verified as test-only. The Free plan stays in the application.
+- The owner's sandbox Test Clock advanced a synthetic Starter subscription through a renewal. Stripe collected $15 in test mode and the hosted portal showed both the opening and renewal invoices as paid. The portal also showed payment-method and cancellation controls.
+- Connect the owner's sandbox to the isolated application environment, then verify paid access across hosted checkout, failed renewal and recovery, portal plan changes, and direct signed webhook delivery. The temporary sandbox still provides the verified application lifecycle evidence above.
 - Review and approve the [policy drafts](firmquarry-billing-policy-drafts.md), confirm tax settings, seller details and supported markets, then give explicit approval before live activation. [Stripe billing test guidance](https://docs.stripe.com/billing/testing)
