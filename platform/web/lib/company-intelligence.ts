@@ -429,6 +429,7 @@ export type PredictionCompanyRow = CompanySnapshotRow & {
   model_status: string | null;
   horizon_days: number | null;
   evidence_date: string | null;
+  supporting_evidence_date?: string | null;
 };
 
 export async function searchPredictionCompanies(
@@ -455,7 +456,14 @@ export async function searchPredictionCompanies(
     ? "(s.warn_notice_count_24m > 0 OR s.has_confirmed_contraction)"
     : "false";
   filters.clauses.push(`(s.${scoreColumn}_score IS NOT NULL OR (cp.probability IS NOT NULL AND cp.data_sufficiency = 'sufficient' AND pm.probability_eligible = true AND pm.status = 'active') OR ${contractCue} OR ${officialWarnCue})`);
-  const evidenceDate = `GREATEST(CASE WHEN s.${scoreColumn}_score IS NOT NULL THEN s.${scoreColumn}_date::date END, CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END, ${kind === "contraction" ? "s.latest_warn_date::date" : "NULL::date"}, CASE WHEN pm.probability_eligible = true AND pm.status = 'active' AND cp.data_sufficiency = 'sufficient' AND cp.probability IS NOT NULL THEN cp.as_of_date::date END)`;
+  // Model recalculation time is not an event date. Assessment items are chronological;
+  // use the latest positive-point observation, skipping expired zero-point items.
+  const assessmentEvidenceDate = `CASE WHEN s.${scoreColumn}_score IS NOT NULL THEN LEFT(
+    CASE WHEN COALESCE((s.${scoreColumn}_components->'items'->-1->>'points')::numeric,0)>0
+      THEN s.${scoreColumn}_components->'items'->-1->>'observed_at'
+      ELSE jsonb_path_query_array(s.${scoreColumn}_components, '$.items[*] ? (@.points > 0)')->-1->>'observed_at'
+    END,10)::date END`;
+  const evidenceDate = `GREATEST(${assessmentEvidenceDate}, CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END, ${kind === "contraction" ? "s.latest_warn_date::date" : "NULL::date"}, CASE WHEN pm.probability_eligible = true AND pm.status = 'active' AND cp.data_sufficiency = 'sufficient' AND cp.probability IS NOT NULL THEN cp.as_of_date::date END)`;
   if (input.recencyDays) {
     filters.add(
       `${evidenceDate} >= current_date - (?::integer * interval '1 day')`,
@@ -483,7 +491,7 @@ export async function searchPredictionCompanies(
   const rows = await query<PredictionCompanyRow>(
     `${SNAPSHOT_CTES}
      SELECT s.*,cp.probability::text,cp.data_sufficiency AS prediction_sufficiency,
-       pm.probability_eligible,pm.status AS model_status,cp.horizon_days,${evidenceDate}::text AS evidence_date,count(*) OVER()::text AS full_count
+       pm.probability_eligible,pm.status AS model_status,cp.horizon_days,${assessmentEvidenceDate}::text AS supporting_evidence_date,${evidenceDate}::text AS evidence_date,count(*) OVER()::text AS full_count
      FROM company_snapshot s
      LEFT JOIN LATERAL (
        SELECT p.* FROM company_change_predictions p

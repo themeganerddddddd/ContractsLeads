@@ -18,7 +18,7 @@ function signal(row:PredictionCompanyRow,type:HomeSignal["type"]):HomeSignal {
  const momentum=assessProcurementMomentum({current:row.obligations_12m,annualBaseline:row.obligations_baseline_annual,baselineSupported:row.baseline_supported});
  const cue=type==="contraction"&&row.warn_notice_count_24m>0?"Official workforce notice":type==="contraction"&&row.has_confirmed_contraction?"Documented contraction":type==="expansion"&&momentum.status==="above"?"Above-normal contracts":type==="contraction"&&momentum.status==="below"?"Below-normal contracts":null;
  return {id:row.id,name:row.canonical_name,slug:row.slug,sector:row.industry_name||"Industry not reported",location:row.location_label||"Not reported",
-   observedState:row.location_state||"",observedCounty:row.location_county||"",signalDate:row.evidence_date||date||"",
+   observedState:row.location_state||"",observedCounty:row.location_county||"",signalDate:row.evidence_date||"",
    score,cue,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
 }
 export default async function WorkspacePage({searchParams}:{searchParams:Promise<RawParams>}){
