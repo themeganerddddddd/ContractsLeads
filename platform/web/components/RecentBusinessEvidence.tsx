@@ -71,7 +71,7 @@ export async function getRecentBusinessEvidence(kind:Kind,values:MarketFilterVal
  }catch{available=false;}
  rows=rows.filter(row=>{try{const u=new URL(row.source_url);if(u.protocol!=="https:"||u.username||u.password||u.port)return false;
   if(row.source_system==="warn_index_public")return u.hostname.endsWith(".gov")||u.hostname.endsWith(".state.md.us")||u.hostname.endsWith(".state.nm.us")||["reactwarn.floridajobs.org","www.illinoisworknet.com","www.tcsg.edu","docs.google.com","kydev.my.salesforce.com","www.laworks.net","www.kansasworks.com","www.vermontjoblink.com","workforcewv.org","jobsnd.com","scworks.org"].includes(u.hostname);
-  if(row.source_system==="state_expansion_public")return ["governor.sc.gov","www.governor.sc.gov","governor.nc.gov","www.commerce.nc.gov","commerce.nc.gov","georgia.org","www.georgia.org","governor.alabama.gov","newkentuckyhome.ky.gov","dced.pa.gov","governor.ohio.gov","www.opportunitylouisiana.gov","opportunitylouisiana.gov"].includes(u.hostname);
+  if(row.source_system==="state_expansion_public")return ["governor.sc.gov","www.governor.sc.gov","governor.nc.gov","www.commerce.nc.gov","commerce.nc.gov","georgia.org","www.georgia.org","governor.alabama.gov","newkentuckyhome.ky.gov","dced.pa.gov","governor.ohio.gov","www.opportunitylouisiana.gov","opportunitylouisiana.gov","business.utah.gov","www.azcommerce.com","azcommerce.com","www.michiganbusiness.org","michiganbusiness.org"].includes(u.hostname);
   return ["commerce.maryland.gov","labor.maryland.gov","www.labor.maryland.gov","virginiaworks.gov","www.virginiaworks.gov"].includes(u.hostname);}catch{return false;}});
  return {rows,available};
 }

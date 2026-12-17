@@ -31,6 +31,8 @@ PUBLISHERS = {
     "SC": ("https://governor.sc.gov/news", r"/news/\d{4}-\d{2}/[^/]+/?"),
     "LA": ("https://www.opportunitylouisiana.gov/news", r"/news/[^/]+/?"),
     "NC": ("https://governor.nc.gov/press-release-terms/economic-opportunity", r"/news/press-releases/\d{4}/\d{2}/\d{2}/[^/]+/?"),
+    "UT": ("https://business.utah.gov/category/tax-credits/", r"/tax-credits/[^/]+/?"),
+    "AZ": ("https://www.azcommerce.com/news-events/", r"/news-events/news/\d{4}/\d{2}/[^/]+/?"),
 }
 HOSTS = {
     "SC": {"governor.sc.gov", "www.governor.sc.gov"},
@@ -38,9 +40,10 @@ HOSTS = {
     "NC": {"governor.nc.gov", "commerce.nc.gov", "www.commerce.nc.gov"},
     "AL": {"governor.alabama.gov"}, "GA": {"georgia.org", "www.georgia.org"},
     "KY": {"newkentuckyhome.ky.gov"}, "PA": {"dced.pa.gov"},
-    "OH": {"governor.ohio.gov"},
+    "OH": {"governor.ohio.gov"}, "UT": {"business.utah.gov"},
+    "AZ": {"azcommerce.com", "www.azcommerce.com"}, "MI": {"michiganbusiness.org", "www.michiganbusiness.org"},
 }
-HEADLINE = re.compile(r"^(.{2,100}?)\s+(expands?|expanding|selects?|chooses?|establishes?|opens?|to invest|invests?|adds?|announces?|grows?)\b", re.I)
+HEADLINE = re.compile(r"^(.{2,100}?)\s+(expands?|expanding|selects?|chooses?|establishes?|opens?|plans?|to invest|invests?|adds?|announces?|grows?)\b", re.I)
 PROJECT = re.compile(r"\b(expan\w*|manufactur\w*|facilit\w*|operations?|production|headquarters|distribution center|capacity)\b", re.I)
 NEGATIVE = re.compile(r"\b(annual report|trade mission|grant program|infrastructure program|governor|department|state of|four companies|three companies|two companies|economic development|new jobs for rural)\b", re.I)
 MONTH_DATE = re.compile(r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? \d{1,2}, \d{4}\b", re.I)
@@ -101,7 +104,7 @@ def parse_article(state, html, url, today):
     if not when or not today-timedelta(days=90) <= when <= today:
         return None
     company = ""
-    if state in ("SC", "LA"):
+    if state in ("SC", "LA", "UT", "AZ"):
         hit = HEADLINE.match(title)
         if hit:
             company = hit.group(1).strip(" ,:–—")
@@ -118,7 +121,7 @@ def parse_article(state, html, url, today):
     # actual new jobs can be ambiguous); only reviewed records contain them.
     # County only when explicitly named in the headline.
     county_hit = re.search(r"\b([A-Z][A-Za-z-]+(?: [A-Z][A-Za-z-]+)?) County\b", title)
-    county = county_hit.group(1) if county_hit and state == "SC" else ""
+    county = county_hit.group(1) if county_hit and state in ("SC","UT") else ""
     return {"state": state, "company": company, "published_date": when.isoformat(),
         "city": "", "county": county, "title": title[:250], "workers": None,
         "source_url": url, "source": "Official state economic development release",

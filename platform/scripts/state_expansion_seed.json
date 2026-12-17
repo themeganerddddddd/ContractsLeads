@@ -214,5 +214,77 @@
     "source_url": "https://dced.pa.gov/newsroom/governor-shapiro-secures-43-million-investment-from-lighthouse-electric-company-to-expand-operations-create-968-new-jobs/",
     "source": "Official state economic development release",
     "record_status": "announced"
+  },
+  {
+    "state": "UT",
+    "company": "Waterleaf Resources LLC",
+    "published_date": "2026-12-16",
+    "city": "",
+    "county": "Box Elder",
+    "title": "Planned lithium production facility; 61 projected jobs",
+    "workers": 61,
+    "source_url": "https://business.utah.gov/tax-credits/waterleaf-resources-plans-great-salt-lake-lithium-project-in-box-elder-county/",
+    "source": "Official state economic development release",
+    "record_status": "announced"
+  },
+  {
+    "state": "UT",
+    "company": "Sego Therapeutics",
+    "published_date": "2026-12-10",
+    "city": "West Valley City",
+    "county": "Salt Lake",
+    "title": "New integrated headquarters, R&D and pharmaceutical manufacturing operation; 159 projected jobs",
+    "workers": 159,
+    "source_url": "https://business.utah.gov/tax-credits/sego-therapeutics-plans-expansion-in-west-valley-city/",
+    "source": "Official state economic development release",
+    "record_status": "announced"
+  },
+  {
+    "state": "UT",
+    "company": "C.H.I. Overhead Doors",
+    "published_date": "2026-12-10",
+    "city": "Grantsville",
+    "county": "Tooele",
+    "title": "New manufacturing facility; 379 projected jobs",
+    "workers": 379,
+    "source_url": "https://business.utah.gov/tax-credits/chi-overhead-doors-plans-west-coast-manufacturing-facility-in-grantsville/",
+    "source": "Official state economic development release",
+    "record_status": "announced"
+  },
+  {
+    "state": "MI",
+    "company": "Howmet Corporation",
+    "published_date": "2026-12-15",
+    "city": "Whitehall",
+    "county": "Muskegon",
+    "title": "Planned aerospace alloy manufacturing plant; at least 330 new jobs",
+    "workers": 330,
+    "source_url": "https://www.michiganbusiness.org/press-releases/2026/12/msf-support-for-storied-sites/",
+    "source": "Official state economic development release",
+    "record_status": "announced"
+  },
+  {
+    "state": "AZ",
+    "company": "Trusval USA",
+    "published_date": "2026-12-02",
+    "city": "Phoenix",
+    "county": "",
+    "title": "Expanded operations into Phoenix; facility operational since May 2026",
+    "workers": null,
+    "source_url": "https://www.azcommerce.com/news-events/news/2026/12/trusval-usa-phoenix-facility/",
+    "source": "Official state economic development release",
+    "record_status": "reported_complete"
+  },
+  {
+    "state": "AZ",
+    "company": "MGC Pure Chemicals America Inc.",
+    "published_date": "2026-12-09",
+    "city": "Mesa",
+    "county": "",
+    "title": "Completed first phase of manufacturing capacity expansion",
+    "workers": null,
+    "source_url": "https://www.azcommerce.com/news-events/news/2026/12/mgc-pure-chemicals-expansion/",
+    "source": "Official state economic development release",
+    "record_status": "reported_complete"
   }
 ]
