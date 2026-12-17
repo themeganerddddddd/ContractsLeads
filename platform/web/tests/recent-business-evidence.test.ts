@@ -45,6 +45,10 @@ describe("Recent evidence in the responsive intelligence screeners",()=>{
     const css=read("app/firmquarry-refinement.css");
     expect(css).toContain("table-layout:fixed;width:100%;min-width:0");
     expect(css).toContain("@container (max-width:760px)");
-    expect(read("lib/company-intelligence.ts")).toContain("CASE WHEN s.${scoreColumn}_score IS NOT NULL THEN s.${scoreColumn}_date::date END");
+    const sql=read("lib/company-intelligence.ts");
+    expect(sql).toContain("jsonb_path_query_array");
+    expect(sql).toContain("GREATEST(${assessmentEvidenceDate}");
+    expect(sql).not.toContain("GREATEST(CASE WHEN s.${scoreColumn}_score IS NOT NULL THEN s.${scoreColumn}_date::date END");
+    expect(table).toContain("Assessed {dateLabel(item.date)}");
   });
 });

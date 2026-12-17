@@ -157,7 +157,7 @@ function RankedSignalsTable({kind,rows,page,pageSize,notices}:{kind:PredictionKi
           {item.score!=null && evidence.date?<small>Evidence observed {dateLabel(evidence.date)}</small>:null}
           {item.score!=null && evidence.sourceUrl?<a className="fq-table-action" href={evidence.sourceUrl} target="_blank" rel="noopener noreferrer">Original source ↗</a>:null}
           {item.explanation && item.explanation.length>140?<details className="fq-evidence-details"><summary>View evidence</summary><small>{item.explanation}</small></details>:<small>{item.explanation||(officialWorkforceCue?"Company-linked verified WARN, closure, or contraction evidence. Investigate locally." :procurementCue?cueExplanation:"Open company dossier for supporting sources.")}</small>}</td>
-        <td data-label="Signal date" role="cell">{dateLabel(row.evidence_date || item.date || (procurementCue ? row.latest_transaction_date : null))}<small>{row.evidence_date && row.evidence_date===row.latest_warn_date?"Notice published":row.evidence_date && row.evidence_date===row.latest_transaction_date && procurementCue?"Contract action":row.evidence_date && row.evidence_date===item.date?"Assessment date":calibrated?"Latest validated record":"Latest recorded date"}</small></td>
+        <td data-label="Signal date" role="cell">{dateLabel(row.evidence_date)}<small>{row.evidence_date && row.evidence_date===row.latest_warn_date?"Notice published":row.evidence_date && row.evidence_date===row.supporting_evidence_date?"Supporting evidence":row.evidence_date && row.evidence_date===row.latest_transaction_date && procurementCue?"Contract action":calibrated?"Latest validated model record":"Evidence date not reported"}</small>{item.score!=null && item.date?<small>Assessed {dateLabel(item.date)}</small>:null}</td>
       </tr>;
     })}</tbody>
   </table></div>;
@@ -224,7 +224,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
         <h2>{dashboard ? "Expansion watchlist" : title + " results"}</h2>
         <p>{unavailable
           ?"No unverified company or likelihood data is substituted while the source is disconnected."
-          :input.rank==="recent"?"Newest recorded dates first. Unmatched source notices are labelled and never scored.":"Validated probabilities appear first when available; other rows can show descriptive evidence or material changes in company-specific contract activity. A procurement cue is not a prediction."}</p></div>
+          :input.rank==="recent"?"Newest source evidence first. Assessment dates are shown separately; unmatched source notices never receive a score.":"Validated probabilities appear first when available; other rows can show descriptive evidence or material changes in company-specific contract activity. A procurement cue is not a prediction."}</p></div>
         {!unavailable ? <div className="terminal-result-meta">
           <strong>{(data?.visibleTotal||0).toLocaleString()}</strong>
           <span>ranked companies</span>{notices.length?<small>+ {notices.length} source notices</small>:null}
