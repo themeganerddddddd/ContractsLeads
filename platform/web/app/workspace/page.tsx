@@ -36,7 +36,7 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
      const sources=await Promise.all(sourceKinds.map(kind=>getRecentBusinessEvidence(kind,values,5,true)));
      for(const [index,{rows:notices}] of sources.entries()){
        const type=sourceKinds[index];
-       signals.push(...notices.map(n=>({id:n.id,name:n.observed_name||n.title,slug:"",sector:type==="contraction"?"Official workforce notice":"Official expansion record",location:[n.city,n.state].filter(Boolean).join(", ")||"Not reported",observedState:n.state||"",observedCounty:n.county||"",signalDate:n.date,score:null,cue:type==="contraction"?"Official WARN · match unverified":"Reported expansion · match unverified",probability:null,verifiedDestination:null,destinationState:null,type,sourceNotice:true})));
+       signals.push(...notices.map(n=>({id:n.id,name:n.observed_name||n.title,slug:"",sector:type==="contraction"?(n.source_system==="warn_index_public"?"Indexed workforce notice":"Official workforce notice"):"Official expansion record",location:[n.city,n.state].filter(Boolean).join(", ")||"Not reported",observedState:n.state||"",observedCounty:n.county||"",signalDate:n.date,score:null,cue:type==="contraction"?(n.source_system==="warn_index_public"?"Indexed WARN · match unverified":"Official WARN · match unverified"):"Reported expansion · match unverified",probability:null,verifiedDestination:null,destinationState:null,type,sourceNotice:true})));
      }
      signals.sort((a,b)=>b.signalDate.localeCompare(a.signalDate));
    }

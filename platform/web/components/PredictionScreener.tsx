@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { getRecentBusinessEvidence, type RecentEvidenceEvent } from "@/components/RecentBusinessEvidence";
+import { getRecentBusinessEvidence, evidenceSourceLabel, EvidenceAttribution, type RecentEvidenceEvent } from "@/components/RecentBusinessEvidence";
 import { MarketFilterBar } from "@/components/MarketFilterBar";
 import { RankingsEmptyState } from "@/components/RankingsEmptyState";
 import { Pagination } from "@/components/Pagination";
@@ -109,9 +109,9 @@ function RankedSignalsTable({kind,rows,page,pageSize,notices}:{kind:PredictionKi
             {notice.observed_name?<Link className="fq-table-action" href={"/companies?q="+encodeURIComponent(notice.observed_name)}>Find company ↗</Link>:null}
           </td>
           <td className="fq-momentum-table-cell" data-label="Contracts vs. normal" role="cell"><span className="fq-no-warn">Not linked</span></td>
-          {kind==="contraction"?<td className="fq-warn-column" data-label="WARN / retention alerts" role="cell"><strong className="fq-warn-alert">Official WARN</strong><small>{notice.jobs_affected!=null?`${Number(notice.jobs_affected).toLocaleString()} reported affected jobs`:"Jobs not reported"}</small></td>:null}
+          {kind==="contraction"?<td className="fq-warn-column" data-label="WARN / retention alerts" role="cell"><strong className="fq-warn-alert">{notice.source_system==="warn_index_public"?"Indexed WARN":"Official WARN"}</strong><small>{notice.jobs_affected!=null?`${Number(notice.jobs_affected).toLocaleString()} reported affected jobs`:"Jobs not reported"}</small></td>:null}
           <td data-label="Likelihood / indication" role="cell"><strong className="terminal-band terminal-band-no-score">Source notice</strong><small>Not a ranked assessment</small></td>
-          <td data-label="Key evidence" role="cell"><strong>{kind==="expansion"?notice.title:notice.event_type==="closure"?"Reported closure":"Reported layoff"}</strong><small>{notice.source_system==="maryland_commerce_press"?"Maryland Commerce":notice.source_system==="maryland_warn"?"Maryland WARN":"Virginia WARN"}</small><a className="fq-table-action" href={notice.source_url} target="_blank" rel="noopener noreferrer">Original source ↗</a></td>
+          <td data-label="Key evidence" role="cell"><strong>{kind==="expansion"?notice.title:notice.event_type==="closure"?"Reported closure":notice.event_type==="layoff"?"Reported layoff":"Workforce notice"}</strong><small>{evidenceSourceLabel(notice)}</small><a className="fq-table-action" href={notice.source_url} target="_blank" rel="noopener noreferrer">Original source ↗</a></td>
           <td data-label="Signal date" role="cell"><time dateTime={notice.date}>{dateLabel(notice.date)}</time><small>{kind==="expansion"?"Source published":"Notice published"}</small></td>
         </tr>;
       }
@@ -203,7 +203,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
     states=options.states;
   } catch {unavailable=true;}
 
-  const notices = !unavailable && kind!=="moves" && input.page===1 && input.rank==="recent" ? (await getRecentBusinessEvidence(kind,values,5,true)).rows : [];
+  const notices = !unavailable && kind!=="moves" && input.page===1 && input.rank==="recent" ? (await getRecentBusinessEvidence(kind,values,12,true)).rows : [];
   const title = copy.title;
   return <div className={`terminal-view bc-intelligence-view${dashboard?" bc-dashboard-mode":""}`}>
     {!dashboard ? <section className="terminal-heading">
@@ -237,8 +237,9 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
           {data?<Pagination page={data.page} pageSize={data.pageSize} total={data.visibleTotal} params={raw} basePath={path}/>:null}
         </>}
     </section>
+    {notices.some(n=>n.source_system==="warn_index_public")?<p className="fq-workforce-link"><EvidenceAttribution/></p>:null}
     <ResearchFreshnessNote freshness={freshness} kind={kind} country={input.country}/>
-    {kind==="expansion" ? <p className="fq-workforce-link"><Link href="/business-change?tab=growing">Browse documented business expansion →</Link></p> : kind==="contraction" ? <p className="fq-workforce-link"><Link href="/workforce-notices">Browse all official workforce notices →</Link></p> : null}
+    {kind==="expansion" ? <p className="fq-workforce-link"><Link href="/business-change?tab=growing">Browse documented business expansion →</Link></p> : kind==="contraction" ? <p className="fq-workforce-link"><Link href="/workforce-notices">Browse nationwide WARN notices →</Link></p> : null}
     <footer className="terminal-method-note">
       <span>Evidence standard</span>
       <p>Probability appears only for an active, validated model; otherwise ranking reflects source-evidence strength. <Link href="/methodology">Methodology</Link></p>

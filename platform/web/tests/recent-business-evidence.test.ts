@@ -23,7 +23,9 @@ describe("Recent evidence in the responsive intelligence screeners",()=>{
     expect(sql).toContain("HAVING count(DISTINCT c.id)=1");
     expect(sql).toContain("e.event_status NOT IN ('rescinded','cancelled')");
     expect(sql).toContain("COALESCE(e.announced_date,e.event_date) BETWEEN");
-    expect(params).toEqual([["maryland_warn","virginia_warn"],["layoff","closure"],"VA","","",5,30,"",true]);
+    expect(sql).toContain("source_checkpoints sc");
+    expect(sql).toContain("NOT EXISTS (SELECT 1 FROM direct");
+    expect(params).toEqual([["maryland_warn","virginia_warn"],["layoff","closure"],"VA","","",5,30,"",true,"warn_index_public"]);
   });
   it("rejects non-official source URLs and generic expansion summaries",async()=>{
     mocked.mockResolvedValueOnce([{source_url:"https://commerce.maryland.gov/press-room/a"},{source_url:"https://example.com/fake"}] as never);
@@ -31,6 +33,22 @@ describe("Recent evidence in the responsive intelligence screeners",()=>{
     expect(rows).toHaveLength(1);
     expect(mocked.mock.calls[0][0]).toContain("annual report|trade mission");
     expect(mocked.mock.calls[0][0]).toContain("strpos(lower(e.title),lower(s.raw_payload->>'company_name'))>0");
+  });
+  it("exposes multistate sourced records without inferring a profile",async()=>{
+    mocked.mockResolvedValueOnce([
+      {state:"MI",source_system:"warn_index_public",source_url:"https://www.michigan.gov/leo/warn",company_slug:null},
+      {state:"OH",source_system:"warn_index_public",source_url:"https://dam.assets.ohio.gov/warn.pdf",company_slug:null},
+      {source_system:"warn_index_public",source_url:"https://example.com/fake",company_slug:null}
+    ] as never);
+    const {rows}=await getRecentBusinessEvidence("contraction",{country:"US"},12,true);
+    expect(rows.map(row=>row.state)).toEqual(["MI","OH"]);
+    expect(rows.every(row=>row.company_slug===null)).toBe(true);
+    expect(mocked.mock.calls[0][1]).toContain("warn_index_public");
+  });
+  it("uses official additional state expansion sources",async()=>{
+    mocked.mockResolvedValueOnce([{state:"AL",source_system:"state_expansion_public",source_url:"https://governor.alabama.gov/newsroom/a",company_slug:null},{source_system:"state_expansion_public",source_url:"https://example.com/fake"}] as never);
+    expect((await getRecentBusinessEvidence("expansion",{state:"AL"},12,true)).rows).toHaveLength(1);
+    expect(mocked.mock.calls[0][1]).toContain("state_expansion_public");
   });
   it("puts the screen-fitting table before all supplementary data and does not score unmatched notices",()=>{
     const table=read("components/PredictionScreener.tsx");
