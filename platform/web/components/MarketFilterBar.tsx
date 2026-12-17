@@ -27,7 +27,7 @@ export function MarketFilterBar({
   const [keyword, setKeyword] = useState(values.q || "");
   const [showAdvanced, setShowAdvanced] = useState(Boolean(
     values.industry || values.governmentMin != null ||
-    (mode === "radar" && (values.rank !== "likelihood" || (values.recencyDays && values.recencyDays !== 180) || (values.horizon && values.horizon !== 180)))
+    (mode === "radar" && (values.rank === "evidence" || values.rank === "likelihood" || (values.recencyDays && values.recencyDays !== 180) || (values.horizon && values.horizon !== 180)))
   ));
   const otherStatesSet = new Set<string>(US_STATES.map(([code]) => code));
   const regionOptions: {code: string; label: string}[] = country === "US"
@@ -110,7 +110,7 @@ export function MarketFilterBar({
         <div className="market-filter-advanced-body">
           {mode === "radar" ? <>
             <label>Rank results
-              <select name="rank" defaultValue={values.rank||"likelihood"}>
+              <select name="rank" defaultValue={values.rank||"recent"}>
                 <option value="likelihood">Highest supported likelihood</option>
                 <option value="evidence">Strongest evidence</option>
                 <option value="recent">Most recent activity</option>
