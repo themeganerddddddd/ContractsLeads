@@ -49,11 +49,17 @@ function assessment(row:PredictionCompanyRow, kind:PredictionKind){
     sufficiency:row.contraction_sufficiency,components:row.contraction_components,explanation:row.contraction_explanation};
 }
 
-function evidenceLabel(components:Record<string,unknown>|null){
-  const items=Array.isArray(components?.items)?components.items:[];
-  const first=items[0];
-  if(first && typeof first==="object" && "label" in first) return String(first.label);
-  return "Source-backed activity pattern";
+function primaryEvidence(components:Record<string,unknown>|null){
+  const items=(Array.isArray(components?.items)?components.items:[]).filter(item=>
+    item && typeof item==="object" && typeof item.label==="string" && Number(item.points)>0);
+  // The assessment stores items in chronological order, including expired zero-point records.
+  // Show the strongest contributor, breaking ties by observation date, not the oldest item.
+  const strongest=items.sort((a,b)=>Number(b.points)-Number(a.points)||String(b.observed_at||"").localeCompare(String(a.observed_at||"")))[0];
+  if(!strongest)return {label:"Source-backed activity pattern",date:null,sourceUrl:null};
+  const date=typeof strongest.observed_at==="string" && /^\d{4}-\d{2}-\d{2}/.test(strongest.observed_at)?strongest.observed_at.slice(0,10):null;
+  let sourceUrl:string|null=null;
+  try{const u=new URL(String(strongest.source_url||""));if(u.protocol==="https:"&&!u.username&&!u.password)sourceUrl=u.href;}catch{}
+  return {label:String(strongest.label),date,sourceUrl};
 }
 
 function destinationLabel(components:Record<string,unknown>|null){
@@ -111,6 +117,7 @@ function RankedSignalsTable({kind,rows,page,pageSize,notices}:{kind:PredictionKi
       }
       const {row,index}=entry;
       const item=assessment(row,kind);
+      const evidence=primaryEvidence(item.components);
       const calibrated =
         row.probability_eligible === true &&
         row.model_status === "active" &&
@@ -146,7 +153,9 @@ function RankedSignalsTable({kind,rows,page,pageSize,notices}:{kind:PredictionKi
             <strong className={`terminal-band terminal-band-${band.toLowerCase().replaceAll(" ","-")}`}>{item.score == null && officialWorkforceCue ? (row.warn_notice_count_24m>0?"WARN workforce notice":"Verified contraction") : item.score == null && procurementCue ? cueLabel : indicationLabel(item.score,item.sufficiency||undefined)}</strong>}
           <small>{calibrated?`${row.horizon_days||180}-day validated model`:item.score!=null?`Evidence score ${Number(item.score).toFixed(0)}/100 · not a probability`:officialWorkforceCue?"Source-verified workforce or closure evidence · not a probability":procurementCue?"Procurement research cue · not a probability":"Prediction not yet available"}</small>
         </div></td>
-        <td data-label="Key evidence" role="cell"><strong className="terminal-evidence-label">{item.score == null && officialWorkforceCue ? (row.warn_notice_count_24m>0?"Official workforce notice":"Verified contraction") : item.score == null && procurementCue ? cueLabel : evidenceLabel(item.components)}</strong>
+        <td data-label="Key evidence" role="cell"><strong className="terminal-evidence-label">{item.score == null && officialWorkforceCue ? (row.warn_notice_count_24m>0?"Official workforce notice":"Verified contraction") : item.score == null && procurementCue ? cueLabel : evidence.label}</strong>
+          {item.score!=null && evidence.date?<small>Evidence observed {dateLabel(evidence.date)}</small>:null}
+          {item.score!=null && evidence.sourceUrl?<a className="fq-table-action" href={evidence.sourceUrl} target="_blank" rel="noopener noreferrer">Original source ↗</a>:null}
           {item.explanation && item.explanation.length>140?<details className="fq-evidence-details"><summary>View evidence</summary><small>{item.explanation}</small></details>:<small>{item.explanation||(officialWorkforceCue?"Company-linked verified WARN, closure, or contraction evidence. Investigate locally." :procurementCue?cueExplanation:"Open company dossier for supporting sources.")}</small>}</td>
         <td data-label="Signal date" role="cell">{dateLabel(row.evidence_date || item.date || (procurementCue ? row.latest_transaction_date : null))}<small>{row.evidence_date && row.evidence_date===row.latest_warn_date?"Notice published":row.evidence_date && row.evidence_date===row.latest_transaction_date && procurementCue?"Contract action":row.evidence_date && row.evidence_date===item.date?"Assessment date":calibrated?"Latest validated record":"Latest recorded date"}</small></td>
       </tr>;
@@ -162,7 +171,7 @@ function Tabs({kind,values}:{kind:PredictionKind;values:MarketFilterValues}){
   return <nav className="terminal-radar-tabs" aria-label="Intelligence categories">
     {tabs.map(t=><Link key={t.kind} href={marketHref(t.href,values)} className={kind===t.kind?"is-current":""}
       aria-current={kind===t.kind?"page":undefined}>
-      <span className="terminal-tab-index">{t.index}</span>{t.label}
+      {t.label}
       {kind===t.kind?<span className="terminal-tab-active" aria-hidden="true">●</span>:null}
     </Link>)}
     <Link href={marketHref("/companies",values)} className="terminal-radar-all">Company directory <span aria-hidden="true">↗</span></Link>
@@ -199,7 +208,6 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
   return <div className={`terminal-view bc-intelligence-view${dashboard?" bc-dashboard-mode":""}`}>
     {!dashboard ? <section className="terminal-heading">
       <div className="terminal-heading-main">
-        <p className="terminal-eyebrow"><span className="terminal-greenline"/> INTELLIGENCE / {copy.index}</p>
         <h1>{copy.headline}</h1>
         <p>{copy.purpose}</p>
       </div>
@@ -216,7 +224,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
         <h2>{dashboard ? "Expansion watchlist" : title + " results"}</h2>
         <p>{unavailable
           ?"No unverified company or likelihood data is substituted while the source is disconnected."
-          :input.rank==="recent"?"Newest recorded dates first. Official source records without a verified company match are labelled separately and never ranked or scored.":"Validated probabilities appear first when available; other rows can show descriptive evidence or material changes in company-specific contract activity. A procurement cue is not a prediction."}</p></div>
+          :input.rank==="recent"?"Newest recorded dates first. Unmatched source notices are labelled and never scored.":"Validated probabilities appear first when available; other rows can show descriptive evidence or material changes in company-specific contract activity. A procurement cue is not a prediction."}</p></div>
         {!unavailable ? <div className="terminal-result-meta">
           <strong>{(data?.visibleTotal||0).toLocaleString()}</strong>
           <span>ranked companies</span>{notices.length?<small>+ {notices.length} source notices</small>:null}
@@ -226,7 +234,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
         <>
           {data?.resultLimited?<PaywallNotice title={`Showing ${data.visibleTotal.toLocaleString()} ranked results`}>Additional company records and advanced analysis depend on your plan and available source coverage.</PaywallNotice>:null}
           <RankedSignalsTable kind={kind} rows={data?.rows||[]} page={data?.page||1} pageSize={data?.pageSize||25} notices={notices}/>
-          {data?<Pagination page={data.page} pageSize={data.pageSize} total={data.visibleTotal} params={raw}/>:null}
+          {data?<Pagination page={data.page} pageSize={data.pageSize} total={data.visibleTotal} params={raw} basePath={path}/>:null}
         </>}
     </section>
     <ResearchFreshnessNote freshness={freshness} kind={kind} country={input.country}/>
