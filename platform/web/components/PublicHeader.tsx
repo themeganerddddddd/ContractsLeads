@@ -9,6 +9,7 @@ export function PublicHeader() {
           <span>FirmQuarry<small>COMPANY INTELLIGENCE</small></span>
         </Link>
         <nav className="fq-public-navigation" aria-label="Public navigation">
+          <Link href="/research">Research</Link>
           <Link href="/#how-it-works">How it works</Link>
           <Link href="/pricing">Plans &amp; pricing</Link>
           <Link href="/sign-in">Sign in</Link>

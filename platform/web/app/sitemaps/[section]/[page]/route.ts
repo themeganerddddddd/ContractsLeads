@@ -1,3 +1,4 @@
+import { topics } from "@/lib/research-topics";
 import { publicAppUrl } from "@/lib/config";
 import { querySitemap } from "@/lib/sitemap-db";
 import { MAX_SITEMAP_PAGE, SITEMAP_PAGE_SIZE, sitemapLocation, sitemapXml } from "@/lib/sitemap";
@@ -8,7 +9,7 @@ const PUBLIC_PAGES = [
   "/", "/companies", "/contracts", "/predicted-expansion",
   "/predicted-contraction", "/workforce-notices", "/corporate-filings", "/locations", "/business-change", "/movements",
   "/business-formation", "/industries", "/agencies", "/coverage",
-  "/methodology", "/pricing",
+  "/methodology", "/pricing", "/research", ...topics.map(topic=>"/research/"+topic.slug),
 ] as const;
 
 type SitemapEntry = { path: string; lastModified?: string | Date | null };

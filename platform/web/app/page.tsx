@@ -1,3 +1,5 @@
+import { ResearchList } from "@/components/ResearchList";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ProviderSignInButton } from "@/components/ProviderSignInButton";
 import { authProviderAvailability, emailAuthEnabled, publicAppUrl, billingEnabled } from "@/lib/config";
@@ -45,6 +47,7 @@ export default async function LandingPage(){
    </aside>
   </div>
  </section>
+ <section id="research" className="fr-home"><div className="fq-section-wrap"><div className="fr-head"><h2>Research</h2><Link href="/research">All reports →</Link></div><Suspense fallback={<p>Loading federal contract rankings…</p>}><ResearchList home/></Suspense></div></section>
  <section className="fq-premium-section" id="how-it-works"><div className="fq-section-wrap">
   <div className="fq-premium-section-head"><p className="fq-section-eyebrow">RESEARCH IN ONE PLACE</p><h2>From search to evidence to outreach.</h2><p>Find promising leads, investigate companies and see exactly which source supports each finding.</p></div>
   <div className="fq-premium-grid">{capabilities.map(feature=><article key={feature.number}><div className="fq-premium-feature-meta"><span>{feature.number}</span>{feature.name}</div><h3>{feature.title}</h3><p>{feature.text}</p><Link href={feature.href}>{feature.cta} ↗</Link></article>)}</div>

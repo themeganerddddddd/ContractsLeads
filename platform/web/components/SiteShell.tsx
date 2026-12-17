@@ -9,7 +9,7 @@ import { ResearchTopbar } from "@/components/ResearchTopbar";
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLanding = pathname === "/";
-  const publicPage = isLanding || pathname === "/sign-in" || pathname === "/pricing";
+  const publicPage = isLanding || pathname === "/research" || pathname.startsWith("/research/") || pathname === "/sign-in" || pathname === "/pricing";
 
   return (
     <div className={`bc-app-shell${publicPage ? " fq-public-shell" : ""}`}>

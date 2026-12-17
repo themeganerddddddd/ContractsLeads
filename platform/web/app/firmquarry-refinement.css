@@ -310,3 +310,29 @@
 .fq-save-search,.fq-save-search-fields{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .fq-save-search-fields input{max-width:200px;min-width:120px;padding:7px 9px;border:1px solid #bed1d5;border-radius:5px;color:#163d49;background:#fff}
 .fq-save-search small{color:#526e79}
+
+.fr-home{padding:44px 0 52px;background:#f3f8f7;border-block:1px solid #deeae8}
+.fr-head{display:flex;align-items:center;justify-content:space-between}
+.fr-home .fr-head h2,.fr-page h1{margin:0;color:#123e4b;font-size:clamp(29px,3vw,42px);letter-spacing:-.035em;line-height:1.14}
+.fr-page h1{margin:24px 0 15px;max-width:850px}
+.fr-head a,.fr-page a{color:#086966;font-weight:700;text-underline-offset:3px}
+.fr-page{padding:15px 0 45px;color:#183d49;font-size:15px}
+.fr-page>p,.fr-page #methods p{max-width:850px;line-height:1.65}
+.fr-page .fr-period,.fr-home .fr-period{color:#506975;margin:10px 0 22px;font-size:14px;line-height:1.5}
+.fr-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:16px}
+.fr-list .fr-story{display:flex;flex-direction:column;align-items:start;padding:23px;border:1px solid #d4e2e1;border-radius:10px;background:white;text-decoration:none;color:#123e4b;overflow-wrap:anywhere}
+.fr-list .fr-story:hover,.fr-list .fr-story:focus-visible{border-color:#148478;box-shadow:0 5px 16px #16444a10}
+.fr-story span{display:flex;width:100%;justify-content:space-between;color:#086966;font-size:12px;font-weight:750}
+.fr-story h3{font-size:21px;line-height:1.25;letter-spacing:-.02em;margin:14px 0 26px}
+.fr-story strong{margin-top:auto;font-size:28px;font-variant-numeric:tabular-nums}
+.fr-story p{color:#4f6874;font-size:13px;font-weight:500;margin:5px 0 0;line-height:1.5}
+.fr-scroll{overflow:auto;background:white;border:1px solid #dbe6e6;border-radius:10px}
+.fr-scroll table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.fr-scroll td,.fr-scroll th{padding:14px 12px;border-bottom:1px solid #e2ebeb;text-align:right;white-space:nowrap}
+.fr-scroll th:nth-child(2){white-space:normal;min-width:170px;text-align:left}
+.fr-scroll thead th{background:#edf5f4;color:#395965;font-size:12px}
+.fr-scroll tr:hover{background:#f7faf9}
+.fr-bar{height:3px;background:#269482;margin-top:5px;border-radius:4px}
+.fr-up{color:#096844}.fr-down{color:#984525}
+.fr-page #methods{padding-top:25px;font-size:14px}
+@media(min-width:1050px){.fr-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
