@@ -38,6 +38,9 @@ describe("Recent evidence in the responsive intelligence screeners",()=>{
     expect(table).toContain('input.page===1 && input.rank==="recent"');
     expect(table).toContain("Not a ranked assessment");
     expect(table).toContain("Find company");
+    expect(table).toContain("basePath={path}");
+    expect(table).toContain("Number(item.points)>0");
+    expect(table).toContain("Evidence observed");
     expect(table).toContain('entries.sort((a,b)=>b.date.localeCompare(a.date))');
     const css=read("app/firmquarry-refinement.css");
     expect(css).toContain("table-layout:fixed;width:100%;min-width:0");

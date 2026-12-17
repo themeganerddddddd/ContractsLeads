@@ -227,20 +227,22 @@
 .fq-evidence-row{display:grid;grid-template-columns:86px minmax(0,1fr) minmax(105px,auto);gap:12px;align-items:center;padding:12px 0;border-top:1px solid #e3ebed}.fq-evidence-actions{display:flex;flex-direction:column;gap:5px;font-size:11px}.fq-evidence-actions a{color:#0a777a;font-weight:700}.fq-evidence-actions small{color:#647783;font-size:10px}@media(max-width:550px){.fq-evidence-row{grid-template-columns:74px minmax(0,1fr)}.fq-evidence-actions{grid-column:2}}
 
 /* Fit both company-intelligence screeners to the available workspace, not the viewport. */
+.bc-intelligence-view{container-type:inline-size;min-width:0}
 .bc-intelligence-view .terminal-result-pane{container-type:inline-size;min-width:0}
-.bc-intelligence-view .terminal-heading{gap:20px;padding:10px 0 17px}
+.bc-intelligence-view .terminal-heading{gap:16px;padding:3px 0 12px}
 .bc-intelligence-view .terminal-heading h1{font-size:clamp(26px,3vw,38px)}
 .bc-intelligence-view .terminal-heading-main>p:last-child{margin-top:7px;font-size:13px}
 .bc-intelligence-view .terminal-radar-tabs{margin-top:12px}
 .bc-intelligence-view .bc-market-form{margin:10px 0 12px;padding:13px 15px}
 .bc-intelligence-view .market-filter-top{margin-bottom:10px}
-.bc-intelligence-view .market-filter-fields{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
-.bc-intelligence-view .market-field-search,.bc-intelligence-view .market-field:has(.fq-county-combobox){grid-column:span 2}
+.bc-intelligence-view .market-filter-fields{grid-template-columns:minmax(145px,1.4fr) minmax(105px,.8fr) minmax(105px,.8fr) minmax(215px,1.5fr) auto;gap:8px}
+.bc-intelligence-view .market-field-search,.bc-intelligence-view .market-field:has(.fq-county-combobox){grid-column:auto}
+.bc-intelligence-view .market-filter-fields .fq-county-combobox{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bc-intelligence-view .market-filter-submit{grid-column:auto}
 .bc-intelligence-view .fq-procurement-search{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));padding:10px 12px;margin-top:10px;gap:10px}
 .bc-intelligence-view .fq-procurement-search-intro{grid-column:auto}
 .bc-intelligence-view .market-filter-advanced-body{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
-.bc-intelligence-view .terminal-result-head{padding:15px 18px;gap:12px;align-items:center}
+.bc-intelligence-view .terminal-result-head{padding:12px 18px;gap:12px;align-items:center}
 .bc-intelligence-view .terminal-result-head h2{font-size:19px}
 .bc-intelligence-view .terminal-result-head p:last-child{font-size:12px;margin-top:4px}
 .terminal-result-meta small{font-size:11px;white-space:nowrap;color:#687f89}
@@ -276,6 +278,11 @@
  .bc-intelligence-view .terminal-result-head{align-items:flex-start}
 }
 @container (max-width:370px){.bc-intelligence-view .fq-fit-ranking tbody tr{grid-template-columns:minmax(0,1fr)}.bc-intelligence-view .fq-fit-ranking td{padding:8px}}
+@container (max-width:790px){
+ .bc-intelligence-view .market-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bc-intelligence-view .market-field-search,.bc-intelligence-view .market-field:has(.fq-county-combobox){grid-column:1/-1}
+ .bc-intelligence-view .market-filter-submit{grid-column:1/-1}
+}
 @media(max-width:550px){
  .bc-intelligence-view .terminal-heading{display:block}.bc-intelligence-view .terminal-heading-right{display:none}
  .bc-intelligence-view .market-filter-fields{grid-template-columns:minmax(0,1fr)}
