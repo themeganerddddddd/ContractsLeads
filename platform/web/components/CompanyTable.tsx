@@ -4,7 +4,7 @@ import { WatchCompanyButton } from "@/components/WatchCompanyButton";
 import { indicationLabel } from "@/lib/change-intelligence";
 import type { CompanySnapshotRow } from "@/lib/company-intelligence";
 import { compactMoney, dateLabel, reported } from "@/lib/format";
-import { assessProcurementMomentum } from "@/lib/procurement-baseline";
+import { AwardActivity, ContractAmount } from "@/components/ContractActivityCells";
 
 function signedMoney(value: string | null) {
   if (value == null) return "Not reported";
@@ -81,9 +81,9 @@ export function CompanyTable({
         <thead>
           <tr>
             <th scope="col">Company / geography</th>
-            <th scope="col">Contracts vs. normal</th>
+            <th scope="col">Contract funding</th>
             {hasWarn ? <th scope="col">WARN / retention</th> : null}
-            <th scope="col">12M net obligations</th>
+            <th scope="col">New awards vs. normal</th>
             <th scope="col">Industry</th>
             <th scope="col">Latest Change</th>
             <th scope="col">Government Business</th>
@@ -102,22 +102,14 @@ export function CompanyTable({
                   {row.legal_name !== row.canonical_name ? <small>{row.legal_name}</small> : null}
                   {row.location_label ? <small>{row.location_label} · {row.location_basis}</small> : null}
                 </td>
-                <td className="numeric fq-momentum-table-cell fq-primary-contract-cell">
-                  {(() => {
-                    const baseline=assessProcurementMomentum({current:row.obligations_12m,annualBaseline:row.obligations_baseline_annual,baselineSupported:row.baseline_supported});
-                    return <>
-                      <strong className={`fq-momentum-label fq-momentum-${baseline.status}`}>{baseline.status==="insufficient"?"History limited":baseline.relativeChangePct==null?"—":`${baseline.relativeChangePct>0?"+":""}${baseline.relativeChangePct.toFixed(0)}%`}</strong>
-                      <small>12M {compactMoney(row.obligations_12m)} · normal {baseline.status==="insufficient"?"unavailable":compactMoney(row.obligations_baseline_annual)}/year</small>
-                    </>;
-                  })()}
-                </td>
+                <td className="numeric fq-momentum-table-cell fq-primary-contract-cell"><ContractAmount row={row}/></td>
                 {hasWarn ? <td className="fq-warn-column">
                   {row.warn_notice_count_24m>0?<><strong className="fq-warn-alert">WARN · {row.warn_notice_count_24m}</strong>
                     <small>{row.warn_jobs_affected_24m>0?`${row.warn_jobs_affected_24m.toLocaleString()} reported affected jobs`:"Workforce notice on record"}</small>
                     {row.latest_warn_source_url?<a href={row.latest_warn_source_url} target="_blank" rel="noopener noreferrer">Official source ↗</a>:null}
                   </>:row.has_confirmed_contraction?<span className="fq-confirmed-risk">Verified contraction</span>:null}
                 </td> : null}
-                <td className="numeric money-cell"><strong>{signedMoney(row.obligations_12m)}</strong><small>Previous 365 days</small></td>
+                <td className="numeric"><AwardActivity row={row}/></td>
                 <td>{reported(row.industry_name)}</td>
                 <td>
                   <strong>{changeLabel(row.latest_change_type)}</strong>

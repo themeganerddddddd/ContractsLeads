@@ -15,11 +15,11 @@ describe("Retention WARN sourcing and sparse-data company dossiers",()=>{
  });
  it("puts contract activity versus normal immediately after company in both search tables",()=>{
   const ranked=read("components/PredictionScreener.tsx");
-  expect(ranked.indexOf("<th scope=\"col\">Contracts vs. normal</th>"))
-   .toBeLessThan(ranked.indexOf("<th scope=\"col\">Likelihood / indication</th>"));
+  expect(ranked.indexOf("<th scope=\"col\">Contract funding</th>"))
+   .toBeLessThan(ranked.indexOf("<th scope=\"col\">New awards vs. normal</th>"));
   expect(ranked).toContain('kind==="contraction"?<th scope="col">WARN / retention alerts</th>');
   const directory=read("components/CompanyTable.tsx");
-  expect(directory.indexOf("<th scope=\"col\">Contracts vs. normal</th>"))
+  expect(directory.indexOf("<th scope=\"col\">Contract funding</th>"))
    .toBeLessThan(directory.indexOf("<th scope=\"col\">Industry</th>"));
  });
  it("puts company identity and contacts above contract cycle and only renders source-backed sections",()=>{

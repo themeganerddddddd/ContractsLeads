@@ -290,3 +290,23 @@
  .bc-intelligence-view .market-filter-secondary{flex-wrap:wrap}.bc-intelligence-view .market-filter-geonote{display:none}
  .bc-intelligence-view .terminal-result-meta{min-width:0}
 }
+
+/* Shared funding and award-activity hierarchy: monetary facts before directional comparisons. */
+.fq-activity-metric{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-variant-numeric:tabular-nums;text-align:left}
+.fq-activity-metric .fq-activity-value{font-size:17px!important;font-weight:800;color:#163d49;line-height:1.3}
+.fq-activity-metric .fq-trend{display:inline-block;width:fit-content;max-width:100%;padding:3px 7px;border-radius:5px;background:#edf2f3;color:#526e79;font-size:12px!important;font-weight:750;line-height:1.3}
+.fq-activity-metric .fq-momentum-above{background:#e1f4e9;color:#12674e}
+.fq-activity-metric .fq-momentum-below{background:#fff0e7;color:#984b29}
+.fq-activity-metric .fq-momentum-new{background:#e5f2f6;color:#19576b}
+.fq-activity-metric small{margin:0!important;line-height:1.35}
+.fq-fit-ranking .terminal-indication{margin-bottom:7px}
+.fq-result-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;border-top:1px solid #e4eded}
+.fq-result-sort{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.fq-result-sort a{padding:6px 9px;border-radius:5px;color:#41616d;font-size:12px;font-weight:650;text-decoration:none}
+.fq-result-sort a[aria-current="page"]{background:#e4f2ef;color:#14574e;font-weight:800}
+.fq-result-sort a:hover{text-decoration:underline}
+.fq-table-legend{margin:0;padding:8px 14px;color:#526e79;font-size:12px;line-height:1.45}
+.fq-result-tools .fq-table-legend{padding:0;flex:1;min-width:200px}
+.fq-save-search,.fq-save-search-fields{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fq-save-search-fields input{max-width:200px;min-width:120px;padding:7px 9px;border:1px solid #bed1d5;border-radius:5px;color:#163d49;background:#fff}
+.fq-save-search small{color:#526e79}

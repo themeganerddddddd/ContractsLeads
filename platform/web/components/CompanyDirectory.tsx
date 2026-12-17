@@ -6,6 +6,8 @@ import { Pagination } from "@/components/Pagination";
 import { PaywallNotice } from "@/components/PaywallNotice";
 import { getCompanyFilterOptions, parseCompanyScreenerInput, searchCompanySnapshots } from "@/lib/company-intelligence";
 import { resolveViewer } from "@/lib/plan";
+import { can } from "@/lib/entitlements";
+import { SaveSearchButton } from "@/components/SaveSearchButton";
 import { marketHref } from "@/lib/market-filters";
 
 type RawParams=Record<string,string|string[]|undefined>;
@@ -56,8 +58,9 @@ export async function CompanyDirectory({searchParams,locationFocus=false}:{
       </div>
       {offline ? <RankingsEmptyState variant="companies"/> : <>
         {result?.resultLimited?<PaywallNotice title={`Showing ${result.visibleTotal.toLocaleString()} companies`}>Additional company records and full historical analysis depend on your plan.</PaywallNotice>:null}
-        <CompanyTable rows={result?.rows||[]} canTrack={Boolean(viewer?.user)}/>
-        {result?<Pagination page={result.page} pageSize={result.pageSize} total={result.visibleTotal} params={raw}/>:null}
+        <div className="fq-result-tools"><p className="fq-table-legend">Funding and new awards: latest 12 months versus the prior three-year annual normal. Award activity is not a forecast.</p>{viewer?.user&&can(viewer.plan,"saved_searches")?<SaveSearchButton query={{...Object.fromEntries(Object.entries(raw).filter(([key,value])=>key!=="page"&&typeof value==="string")),_path:path}}/>:null}</div>
+        <CompanyTable rows={result?.rows||[]} canTrack={Boolean(viewer?.user)&&can(viewer!.plan,"company_watches")}/>
+        {result?<Pagination page={result.page} pageSize={result.pageSize} total={result.visibleTotal} params={raw} basePath={path}/>:null}
       </>}
     </section>
     <div className="terminal-method-note"><strong>Research note</strong><p>County filters use supported company or recipient geography. They do not establish that a company operates a verified facility in every location where it has a federal contract. <Link href="/methodology">See methodology ↗</Link></p></div>

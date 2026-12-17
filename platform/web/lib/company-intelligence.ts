@@ -28,6 +28,7 @@ export type CompanySnapshotRow = {
   baseline_supported: boolean;
   new_awards_12m: number;
   new_awards_baseline_annual: string | null;
+  award_baseline_supported: boolean;
   new_work_states_12m: number;
   warn_notice_count_24m: number;
   warn_jobs_affected_24m: number;
@@ -127,9 +128,10 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
     bool_or(
       COALESCE(total_obligated,0) > 0 OR COALESCE(current_value,0) > 0 OR COALESCE(potential_value,0) > 0
     ) AS has_positive_award,
-    count(*) FILTER (WHERE award_date >= current_date - interval '12 months')::integer AS new_awards_12m,
+    count(*) FILTER (WHERE award_date >= current_date - interval '12 months' AND award_date <= current_date)::integer AS new_awards_12m,
     count(*) FILTER (WHERE award_date >= current_date - interval '48 months'
-      AND award_date < current_date - interval '12 months') / 3.0 AS new_awards_baseline_annual
+      AND award_date < current_date - interval '12 months') / 3.0 AS new_awards_baseline_annual,
+    min(award_date) <= current_date - interval '48 months' AS award_baseline_supported
   FROM awards
   WHERE NOT is_demo AND NOT is_benchmark
   GROUP BY recipient_company_id
@@ -269,6 +271,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
     COALESCE(ta.baseline_supported,false) AS baseline_supported,
     COALESCE(aa.new_awards_12m,0)::integer AS new_awards_12m,
     aa.new_awards_baseline_annual::text,
+    COALESCE(aa.award_baseline_supported,false) AS award_baseline_supported,
     COALESCE(nws.count_12m,0) AS new_work_states_12m,
     COALESCE(wa.notice_count_24m,0) AS warn_notice_count_24m,
     COALESCE(wa.jobs_affected_24m,0) AS warn_jobs_affected_24m,

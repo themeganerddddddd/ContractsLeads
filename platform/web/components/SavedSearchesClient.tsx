@@ -5,7 +5,13 @@ import { useState } from "react";
 type Saved = { id: string; name: string; query_json: Record<string, unknown>; alert_frequency: string; updated_at: string };
 const keys: Record<string,string> = {recipientState:"recipient_state",recipientCounty:"recipient_county",recipientCity:"recipient_city",recipientZip:"recipient_zip",performanceState:"performance_state",performanceCounty:"performance_county",performanceCity:"performance_city",performanceZip:"performance_zip",dateFrom:"date_from",dateTo:"date_to",minValue:"min_value",maxValue:"max_value",pageSize:"page_size"};
 
-function searchUrl(query: Record<string,unknown>) { const params=new URLSearchParams(); Object.entries(query).forEach(([key,value])=>{if(value!==undefined&&value!==null&&value!=="")params.set(keys[key]||key,String(value));}); return `/search?${params}`; }
+function searchUrl(query: Record<string,unknown>) {
+  const paths = ["/companies","/locations","/predicted-expansion","/predicted-contraction","/search"];
+  const path=typeof query._path==="string"&&paths.includes(query._path)?query._path:"/search";
+  const params=new URLSearchParams();
+  Object.entries(query).forEach(([key,value])=>{if(key!=="_path"&&value!==undefined&&value!==null&&value!=="")params.set(keys[key]||key,String(value));});
+  return `${path}?${params}`;
+}
 
 export function SavedSearchesClient({ initial }: { initial: Saved[] }) {
   const [rows,setRows]=useState(initial); const [message,setMessage]=useState("");
