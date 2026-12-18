@@ -1,3 +1,4 @@
+import {TrialInterest} from "@/components/PreviewActions";
 import Link from "next/link";
 
 import { BillingButton } from "@/components/BillingButton";
@@ -33,8 +34,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   return <>
     <section className="page-heading pricing-heading">
       <p className="eyebrow">Straightforward plans</p>
-      <h1>Start free. Upgrade when the intelligence earns it.</h1>
-      <p>Research real companies and the evidence behind their activity. Choose a plan for occasional lead discovery, ongoing market monitoring, or high-volume analysis.</p>
+      <h1>{billingEnabled()?"Choose your research plan":"Explore FirmQuarry for free"}</h1>
+      <p>{billingEnabled()?"Compare plans for company research, market monitoring and exports.":"Search companies, compare contractors and explore funding trends. No credit card required."}</p>
       <div className="current-plan"><span>Current plan</span><strong>{displayPlan[viewer.plan]}</strong>{viewer.user ? <Link href="/account">View account</Link> : signInAvailable ? <Link href="/sign-in?next=/pricing">Sign in</Link> : <span>Public access</span>}</div>
     </section>
 
@@ -42,7 +43,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     {checkout === "cancelled" ? <section className="checkout-state"><h2>Checkout cancelled</h2><p>No charge was made. Your current plan is unchanged.</p></section> : null}
     {validCheckoutPlan && !checkout && viewer.user && viewer.plan === "free" && checkoutAvailable ? <section className="checkout-resume"><p>Continue with {displayPlan[validCheckoutPlan]}.</p><BillingButton plan={validCheckoutPlan} billing={billing}>Continue to secure checkout</BillingButton></section> : null}
 
-    {!billingEnabled() ? <p className="fq-public-preview-notice">Public research preview: the Free plan’s search-result and history limits are temporarily lifted while billing is unavailable. Paid features, downloads, saved-work permissions and future plan limits remain unchanged.</p> : null}
+    {!billingEnabled() ? <p className="fq-public-preview-notice">Paid plans are proposed. Which would you try at the price shown? Your response helps us decide what to offer first. Checkout is closed.</p> : null}
 
     <section className="pricing-grid" aria-label="FirmQuarry plans">
       {plans.map((plan) => <article id={plan.slug} className={`price-card ${plan.featured ? "featured" : ""} ${viewer.plan === plan.slug ? "current" : ""}`} key={plan.slug}>
@@ -50,8 +51,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         {viewer.plan === plan.slug ? <span className="current-badge">Current plan</span> : null}
         <h2>{plan.name}</h2>
         <div className="price">{plan.price} <small>{plan.note}</small></div>
-        <ul>{(plan.slug === "free" && !billingEnabled() ? ["Search all source-backed companies in paginated results during preview", "Full supported history while billing is off", "Company profile previews", "Saved research and exports require an eligible plan"] : plan.features).map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        {plan.slug === "free" ? <Link className="button secondary" href="/companies">Search free</Link> : checkoutAvailable ? <div className="plan-actions"><BillingButton plan={plan.slug}>Choose {plan.name} monthly</BillingButton>{plan.slug !== "analyst" ? <BillingButton plan={plan.slug} billing="annual">Choose annual</BillingButton> : null}</div> : <div className="plan-unavailable"><strong>Checkout is not enabled yet.</strong><span>Continue with the free research workspace while account access and billing are prepared.</span><Link href="/companies">Search companies →</Link></div>}
+        <ul>{(plan.slug === "free" && !billingEnabled() ? ["Browse all pages of company results","Explore available contract history","Compare up to five companies","Save comparisons on this device","Personal market alerts when signed in"] : plan.features).map((feature) => <li key={feature}>{feature}</li>)}</ul>
+        {plan.slug === "free" ? <Link className="button secondary" href="/companies">Search free</Link> : checkoutAvailable ? <div className="plan-actions"><BillingButton plan={plan.slug}>Choose {plan.name} monthly</BillingButton>{plan.slug !== "analyst" ? <BillingButton plan={plan.slug} billing="annual">Choose annual</BillingButton> : null}</div> : !billingEnabled()?<TrialInterest tier={plan.slug} name={plan.name}/>:<p>Checkout is unavailable.</p>}
       </article>)}
       {salesEmail ? <article className="price-card"><h2>Organization</h2><div className="price">Custom</div><ul><li>Team access and higher limits</li><li>Scoped deployment support</li><li>Contact us to confirm requirements</li></ul><a className="button secondary" href={`mailto:${salesEmail}`}>Contact sales</a></article> : null}
     </section>

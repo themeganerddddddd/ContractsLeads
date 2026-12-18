@@ -1,4 +1,5 @@
 "use client";
+import { recordAction } from "./PreviewActions";
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 export function Visit() {
@@ -6,6 +7,10 @@ export function Visit() {
     params = useSearchParams();
   useEffect(() => {
     const routes: Record<string, string> = {
+      "/": "home",
+      "/pricing": "pricing",
+      "/expirations": "calendar",
+      "/workforce-notices": "notices",
       "/workspace": "overview",
       "/companies": "companies",
       "/predicted-expansion": "expansion",
@@ -22,14 +27,8 @@ export function Visit() {
         ? "research"
         : routes[path];
     if (!action) return;
-    const send = (name: string) =>
-      fetch("/api/workspace", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: name }),
-      }).catch(() => null);
-    void send(action);
-    if (params.get("q") && action !== "search") void send("search");
+    void recordAction(action);
+    if (params.get("q") && action !== "search") void recordAction("search");
   }, [path, params]);
   return null;
 }

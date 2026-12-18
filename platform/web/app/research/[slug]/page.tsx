@@ -1,3 +1,4 @@
+import {CiteReport} from "@/components/PreviewActions";
 import {StateMap} from "@/components/StateMap";
 import {metroFile} from "@/lib/metro-areas";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export default async function ReportPage({params}:Props){
  <p className="fr-period">FirmQuarry Research · Latest transaction among these rows on {dateLabel(report.latest)} · <a href="#methods">Methodology</a></p>
  {report.other?<p className="fr-period">The ranking covers named industries. An additional {money(report.other.amount)} in net funding was classified as “Other” and excluded.</p>:null}
  {report.group==="State"&&<StateMap rows={report.rows.map(({slug,name,amount,prior,awards,sample})=>({slug,name,amount,prior,awards,sample}))} details={all.flatMap(t=>"state" in t?[t.state]:[])}/>}
+ <CiteReport title={report.title} through={dateLabel(first.finish)} url={url}/>
  <div className="fr-scroll" role="region" aria-label="Contract rankings" tabIndex={0}><table>
  <thead><tr>{["Rank",report.group,"Net funding","Prior year","Change","Awards","Example award"].map(x=><th scope="col" key={x}>{x}</th>)}</tr></thead>
  <tbody>{report.rows.map((r,i)=>{

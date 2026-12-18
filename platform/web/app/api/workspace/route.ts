@@ -13,6 +13,15 @@ const input = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.enum([
+      "home",
+      "pricing",
+      "calendar",
+      "notices",
+      "citation",
+      "report_link",
+      "interest_local",
+      "interest_pro",
+      "interest_analyst",
       "overview",
       "profile",
       "companies",
@@ -32,11 +41,18 @@ export async function POST(request: Request) {
     return new Response(null, { status: 415 });
   const data = input.safeParse(await request.json().catch(() => null));
   if (!data.success) return new Response(null, { status: 400 });
+  if (request.headers.get("sec-fetch-site") === "cross-site")
+    return new Response(null, { status: 403 });
   const user = await currentUser();
-  if (!user)
-    return new Response(null, {
-      status: data.data.action === "preferences" ? 401 : 204,
-    });
+  if (!user) {
+    if (data.data.action === "preferences")
+      return new Response(null, { status: 401 });
+    await query(
+      "INSERT INTO fq_public_counts(action) VALUES($1) ON CONFLICT(day,action) DO UPDATE SET hits=fq_public_counts.hits+1",
+      [data.data.action],
+    );
+    return new Response(null, { status: 204 });
+  }
   const userId = await ensureDatabaseUser(user);
   const v = data.data;
   if (v.action === "preferences") {
