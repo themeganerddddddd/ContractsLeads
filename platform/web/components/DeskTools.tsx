@@ -78,6 +78,8 @@ export function Tray() {
       {list.map((x) => (
         <button
           key={x.slug}
+          aria-label={"Remove "+x.name+" from comparison"}
+          title={"Remove "+x.name}
           className="fd-btn"
           onClick={() =>
             save(
@@ -114,7 +116,7 @@ export function Recent() {
 }
 export function Print() {
   return (
-    <button className="fd-btn" onClick={() => window.print()}>
+    <button type="button" className="fd-btn" onClick={() => window.print()}>
       Print / Save PDF
     </button>
   );

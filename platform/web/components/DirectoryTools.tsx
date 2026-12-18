@@ -12,7 +12,11 @@ export function DirectoryTools() {
     );
     set(headers.map((h) => h.textContent?.replace(/ [↓↑]$/, "") || ""));
     try {
-      const stored=JSON.parse(localStorage.getItem("fq-columns") || "[]"); if(Array.isArray(stored)) hide(stored.filter(x=>typeof x==="string"));
+      const stored = JSON.parse(
+        localStorage.getItem("fq-columns") || '["Latest Change","Locations"]',
+      );
+      if (Array.isArray(stored))
+        hide(stored.filter((x) => typeof x === "string"));
       toggle(localStorage.getItem("fq-dense") === "1");
     } catch {}
   }, []);

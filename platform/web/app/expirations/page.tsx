@@ -25,7 +25,7 @@ export default async function Calendar({
     [...args, period],
   );
   return (
-    <section className="fd-section">
+    <section className="fd-section fd-calendar">
       <h1>Federal contract end dates</h1>
       <p>
         Current performance periods end on the dates below. Options and
@@ -51,9 +51,17 @@ export default async function Calendar({
         <Print />
       </form>
       <p>
-        {rows[0]?.matches || 0} ending · {totals.dated} of {totals.n} matching
-        awards have end dates. Coverage is partial.
+        {Number(rows[0]?.matches || 0).toLocaleString("en-US")} ending ·{" "}
+        {Number(totals.dated).toLocaleString("en-US")} of{" "}
+        {Number(totals.n).toLocaleString("en-US")} matching awards have end
+        dates. Coverage is partial.
       </p>
+      {!rows.length && (
+        <p>
+          No reported end dates in this window. Try a longer period or{" "}
+          <Link href="/expirations">clear the filters</Link>.
+        </p>
+      )}
       {rows.length > 0 && (
         <div className="fr-scroll">
           <table>
@@ -68,12 +76,14 @@ export default async function Calendar({
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td>{dateLabel(r.end_date)}</td>
+                  <td data-label="Ends">{dateLabel(r.end_date)}</td>
                   <th scope="row">
                     <Link href={"/company/" + r.slug}>{r.canonical_name}</Link>
                   </th>
-                  <td>{r.awarding_agency}</td>
-                  <td>
+                  <td data-label="Agency">
+                    {r.awarding_agency || "Not reported"}
+                  </td>
+                  <td data-label="Award">
                     <Link href={"/contract/" + r.id}>
                       {r.piid || "Award"} ↗
                     </Link>
