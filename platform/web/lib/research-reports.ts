@@ -54,10 +54,12 @@ export const reports=cache(async()=>{
  try{
   const rows=await fetchRows();
   return topics.flatMap(topic=>{
-   const list=rows.filter(r=>r.topic===topic.slug).map(r=>({...r,name:topic.group==="State"?states[r.name]||r.name:r.name}));
+   const ranked=rows.filter(r=>r.topic===topic.slug).map(r=>({...r,name:topic.group==="State"?states[r.name]||r.name:r.name}));
+   const other=topic.group==="Industry"?ranked.find(r=>r.name.trim().toLowerCase()==="other"):undefined;
+   const list=ranked.filter(r=>r!==other);
    if(list.length<3)return [];
    const latest=list.map(r=>r.latest).sort().at(-1)!;
-   return [{...topic,rows:list,latest}];
+   return [{...topic,rows:list,latest,other}];
   });
  }catch{console.warn("Federal research rankings unavailable");return [];}
 });

@@ -8,7 +8,7 @@ export const dynamic="force-dynamic";
 type Props={params:Promise<{slug:string}>};
 function summary(report:Report){
  const [first,second]=report.rows;
- return `From ${dateLabel(first.start)} through ${dateLabel(first.finish)}, ${first.name} led this ranking with ${money(first.amount)} in net federal obligations across ${first.awards.toLocaleString("en-US")} distinct awards. ${second.name} followed with ${money(second.amount)}.`;
+ return `From ${dateLabel(first.start)} through ${dateLabel(first.finish)}, ${first.name} led FirmQuarry’s ranking with ${money(first.amount)} in net federal obligations ${first.awards===1?"on one award":"across "+first.awards.toLocaleString("en-US")+" distinct awards"}. ${second.name} followed with ${money(second.amount)}.`;
 }
 export async function generateMetadata({params}:Props){
  const {slug}=await params;
@@ -34,6 +34,7 @@ export default async function ReportPage({params}:Props){
  <h1>{report.title}</h1>
  <p>{summary(report)}</p>
  <p className="fr-period">FirmQuarry Research · Latest transaction among these rows on {dateLabel(report.latest)} · <a href="#methods">Methodology</a></p>
+ {report.other?<p className="fr-period">The ranking covers named industries. An additional {money(report.other.amount)} in net funding was classified as “Other” and excluded.</p>:null}
  <div className="fr-scroll" role="region" aria-label="Contract rankings" tabIndex={0}><table>
  <thead><tr>{["Rank",report.group,"Net funding","Prior year","Change","Awards","Example award"].map(x=><th scope="col" key={x}>{x}</th>)}</tr></thead>
  <tbody>{report.rows.map((r,i)=>{
