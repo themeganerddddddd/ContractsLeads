@@ -57,6 +57,5 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       {salesEmail ? <article className="price-card"><h2>Organization</h2><div className="price">Custom</div><ul><li>Team access and higher limits</li><li>Scoped deployment support</li><li>Contact us to confirm requirements</li></ul><a className="button secondary" href={`mailto:${salesEmail}`}>Contact sales</a></article> : null}
     </section>
     {viewer.plan !== "free" ? <section className="subscription-panel"><div><p className="eyebrow">Billing</p><h2>Manage your subscription</h2><p>Update payment details, view invoices, or change your Stripe subscription securely.</p></div><BillingPortalButton /></section> : null}
-    <p className="notice">Prediction probabilities appear only when a calibrated model passes the documented validation and sufficiency gates. Signal-only views remain clearly labeled.</p>
   </>;
 }
