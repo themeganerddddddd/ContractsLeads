@@ -6,6 +6,7 @@ import {
   developmentMockEnabled,
   developmentPlan,
   validateRuntimeConfig,
+  stripeModeMatchesKey,
 } from "@/lib/config";
 import { deriveHealthStatus, type HealthRun } from "@/lib/health-model";
 
@@ -24,6 +25,12 @@ const completeProduction = {
 };
 
 describe("production configuration", () => {
+  it("isolates Stripe modes across Vercel targets and accepts Stripe's temporary sandbox keys", () => {
+    expect(stripeModeMatchesKey({ VERCEL_ENV: "preview", STRIPE_MODE: "test", STRIPE_SECRET_KEY: "rkcs_test_fixture" })).toBe(true);
+    expect(stripeModeMatchesKey({ VERCEL_ENV: "production", STRIPE_MODE: "test", STRIPE_SECRET_KEY: "sk_test_fixture" })).toBe(false);
+    expect(stripeModeMatchesKey({ VERCEL_ENV: "preview", STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_fixture" })).toBe(false);
+    expect(stripeModeMatchesKey({ VERCEL_ENV: "production", STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_fixture" })).toBe(true);
+  });
   it("rejects implicit development auth and billing in production", () => {
     expect(() =>
       validateRuntimeConfig({ ...completeProduction, DEV_AUTH: "true" }),

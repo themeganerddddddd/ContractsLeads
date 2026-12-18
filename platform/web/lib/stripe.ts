@@ -20,7 +20,7 @@ export function stripePrice(plan: string, billing: string): string | null {
 
 export function planForStripePrice(priceId?: string): "local" | "pro" | "analyst" | "free" {
   for (const plan of ["local", "pro", "analyst"] as const) {
-    if (priceId && (stripePrice(plan, "monthly") === priceId || stripePrice(plan, "annual") === priceId)) return plan;
+    if (priceId && (stripePrice(plan, "monthly") === priceId || (plan !== "analyst" && stripePrice(plan, "annual") === priceId))) return plan;
   }
   return "free";
 }
@@ -37,7 +37,7 @@ export function validCheckoutPrice(
   cadence: "monthly" | "annual",
 ): boolean {
   const amount = priceAmounts[plan][cadence];
-  return amount !== null && price.active && price.currency === "usd" && price.unit_amount === amount
+  return amount !== null && price.active && price.currency === "usd" && price.unit_amount === amount && price.billing_scheme === "per_unit"
     && price.recurring?.interval === (cadence === "monthly" ? "month" : "year")
     && price.recurring.interval_count === 1 && price.recurring.usage_type === "licensed";
 }

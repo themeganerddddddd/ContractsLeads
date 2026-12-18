@@ -40,7 +40,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
     {checkout === "success" && validCheckoutPlan ? <CheckoutActivationStatus intendedPlan={validCheckoutPlan} /> : null}
     {checkout === "cancelled" ? <section className="checkout-state"><h2>Checkout cancelled</h2><p>No charge was made. Your current plan is unchanged.</p></section> : null}
-    {validCheckoutPlan && !checkout && viewer.user && viewer.plan === "free" && checkoutAvailable ? <section className="checkout-resume"><p>Continue with {displayPlan[validCheckoutPlan]}.</p><BillingButton plan={validCheckoutPlan} billing={billing}>Continue to secure checkout</BillingButton></section> : null}
+    {validCheckoutPlan && !checkout && viewer.user && viewer.plan === "free" && checkoutAvailable && !(validCheckoutPlan === "analyst" && billing === "annual") ? <section className="checkout-resume"><p>Continue with {displayPlan[validCheckoutPlan]}.</p><BillingButton plan={validCheckoutPlan} billing={billing}>Continue to secure checkout</BillingButton></section> : null}
 
     {!billingEnabled() ? <p className="fq-public-preview-notice">Public research preview: the Free plan’s search-result and history limits are temporarily lifted while billing is unavailable. Paid features, downloads, saved-work permissions and future plan limits remain unchanged.</p> : null}
 
@@ -55,7 +55,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       </article>)}
       {salesEmail ? <article className="price-card"><h2>Organization</h2><div className="price">Custom</div><ul><li>Team access and higher limits</li><li>Scoped deployment support</li><li>Contact us to confirm requirements</li></ul><a className="button secondary" href={`mailto:${salesEmail}`}>Contact sales</a></article> : null}
     </section>
-    {viewer.plan !== "free" ? <section className="subscription-panel"><div><p className="eyebrow">Billing</p><h2>Manage your subscription</h2><p>Update payment details, view invoices, or change your Stripe subscription securely.</p></div><BillingPortalButton /></section> : null}
+    {checkoutAvailable && viewer.hasBillingAccount ? <section className="subscription-panel"><div><p className="eyebrow">Billing</p><h2>Manage your subscription</h2><p>Update payment details, view invoices, or change your Stripe subscription securely.</p></div><BillingPortalButton /></section> : null}
     <p className="notice">Prediction probabilities appear only when a calibrated model passes the documented validation and sufficiency gates. Signal-only views remain clearly labeled.</p>
   </>;
 }

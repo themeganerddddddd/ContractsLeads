@@ -38,8 +38,9 @@ export async function POST(request: Request) {
     ) : [];
     const customer = mapped?.customer_id ?? legacy?.customer_id;
     if (!customer) return Response.json({ error: "No Stripe customer found" }, { status: 404 });
-    const session = await stripe.billingPortal.sessions.create({ customer, return_url: `${origin}/account` });
-    return Response.json({ url: session.url });
+    const configuration = process.env.STRIPE_PORTAL_CONFIGURATION_ID?.trim();
+    const session = await stripe.billingPortal.sessions.create({ customer, configuration, return_url: `${origin}/account` });
+    return Response.json({ url: session.url }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return Response.json({ error: "Subscription management is temporarily unavailable" }, { status: 503 });
   }
