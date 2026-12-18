@@ -1,4 +1,5 @@
 import "server-only";
+import {metroCounties,metroTopics} from "./metro-areas";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { querySitemap } from "./sitemap-db";
@@ -12,7 +13,7 @@ const regions=topics.flatMap(t=>"state" in t?[t.state]:[]);
 // Aggregate transaction dollars once per award before ranking across geographies.
 const fetchRows=unstable_cache(async()=>{
  const rows=await querySitemap<Row>(`
- WITH dates AS (SELECT current_date AS stop,(current_date-interval '1 year')::date AS begin_date,
+ WITH mapping AS MATERIALIZED (SELECT * FROM jsonb_to_recordset($3::jsonb) AS m(fips text,abbr text,metro text,code text)), dates AS (SELECT current_date AS stop,(current_date-interval '1 year')::date AS begin_date,
  (current_date-interval '2 years')::date AS prior_date),
  funding AS (
  SELECT t.award_id, sum(t.obligation) FILTER(WHERE t.action_date>=begin_date) AS amount,
@@ -22,8 +23,9 @@ const fetchRows=unstable_cache(async()=>{
  WHERE t.action_date>=prior_date AND t.action_date<stop AND t.obligation IS NOT NULL
  AND NOT t.is_demo AND NOT t.is_benchmark GROUP BY t.award_id
  ), records AS (
- SELECT f.*,c.canonical_name,c.slug,upper(trim(a.performance_state)) AS state,i.name AS industry,
+ SELECT f.*,m.metro,m.code,c.canonical_name,c.slug,upper(trim(a.performance_state)) AS state,i.name AS industry,
  i.slug AS sector,a.source_url FROM funding f JOIN awards a ON a.id=f.award_id
+ LEFT JOIN mapping m ON m.fips=a.performance_county_fips AND m.abbr=upper(trim(a.performance_state))
  JOIN companies c ON c.id=a.recipient_company_id LEFT JOIN industries i ON i.id=a.primary_industry_id
  WHERE NOT a.is_demo AND NOT a.is_benchmark AND NOT c.is_demo AND NOT c.is_benchmark
  ), grouped AS (
@@ -34,6 +36,8 @@ const fetchRows=unstable_cache(async()=>{
  ('federal-contractors',r.canonical_name,r.slug),
  ('federal-contracts-by-state',CASE WHEN r.state=ANY($1::text[]) THEN r.state END,r.state),
  ('federal-contracts-by-industry',r.industry,r.sector),
+ ('federal-contracts-by-metro',r.metro,r.code),
+ (CASE WHEN r.code=ANY($4::text[]) THEN 'metro-'||r.code END,r.canonical_name,r.slug),
  (CASE WHEN r.state=ANY($2::text[]) THEN lower(r.state)||'-federal-contractors' END,r.canonical_name,r.slug)
  ) v(topic,name,slug)
  WHERE v.topic IS NOT NULL AND nullif(trim(v.name),'') IS NOT NULL
@@ -44,10 +48,10 @@ const fetchRows=unstable_cache(async()=>{
  SELECT g.topic,g.name,g.slug,g.dollars::text AS amount,g.previous_amount::text AS prior,g.awards,
  g.sample::text,a.source_url AS source,begin_date::text AS start,(stop-1)::text AS finish,
  prior_date::text AS previous,g.latest::text FROM ranked g JOIN awards a ON a.id=g.sample CROSS JOIN dates
- WHERE position<=20 ORDER BY g.topic,g.position`,[Object.keys(states).filter(code=>!["GU","VI","PR"].includes(code)),regions],8000);
+ WHERE position<=CASE WHEN g.topic='federal-contracts-by-metro' THEN 50 ELSE 20 END ORDER BY g.topic,g.position`,[Object.keys(states).filter(code=>!["GU","VI","PR"].includes(code)),regions,JSON.stringify(metroCounties),metroTopics.map(t=>t.metro)],10000);
  if(!rows.length)throw new Error("No reportable funding");
  return rows;
-},["fq-research-rolling-v1"],{revalidate:3600});
+},["fq-research-rolling-v2"],{revalidate:3600});
 
 export const reports=cache(async()=>{
  if(!process.env.DATABASE_URL)return [];

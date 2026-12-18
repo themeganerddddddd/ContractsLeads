@@ -46,6 +46,7 @@ export async function getRecentBusinessEvidence(kind:Kind,values:MarketFilterVal
      sc.metadata->>'source_url' AS source_url,sc.source_system,
      CASE WHEN sc.metadata->>'workers' ~ '^[0-9]{1,9}$' THEN (sc.metadata->>'workers')::integer END AS jobs_affected,
      CASE WHEN sc.source_system='state_expansion_public' THEN 'expansion'
+       WHEN lower(sc.metadata->>'category')='non-warn' THEN 'non_warn'
        WHEN lower(sc.metadata->>'category')='closure' THEN 'closure'
        WHEN lower(sc.metadata->>'category')='layoff' THEN 'layoff' ELSE 'workforce_notice' END AS event_type,
      NULL::text AS company_slug,
@@ -67,7 +68,7 @@ export async function getRecentBusinessEvidence(kind:Kind,values:MarketFilterVal
        AND regexp_replace(lower(d.observed_name),'[^a-z0-9]','','g')=regexp_replace(lower(i.observed_name),'[^a-z0-9]','','g'))
    )
    SELECT * FROM eligible ORDER BY date DESC,id LIMIT $6`,
-    [kind==="expansion"?["maryland_commerce_press"]:["maryland_warn","virginia_warn"],kind==="expansion"?["expansion","facility_expansion","new_facility"]:["layoff","closure"],values.state||"",values.county||"",values.q||"",limit,Math.min(values.recencyDays||90,90),values.city||"",unmatchedOnly,kind==="expansion"?"state_expansion_public":"warn_index_public"],3000);
+    [kind==="expansion"?["maryland_commerce_press"]:["maryland_warn","virginia_warn"],kind==="expansion"?["expansion","facility_expansion","new_facility"]:["layoff","closure","furlough"],values.state||"",values.county||"",values.q||"",limit,Math.min(values.recencyDays||90,kind==="contraction"?365:90),values.city||"",unmatchedOnly,kind==="expansion"?"state_expansion_public":"warn_index_public"],3000);
  }catch{available=false;}
  rows=rows.filter(row=>{try{const u=new URL(row.source_url);if(u.protocol!=="https:"||u.username||u.password||u.port)return false;
   if(row.source_system==="warn_index_public")return u.hostname.endsWith(".gov")||u.hostname.endsWith(".state.md.us")||u.hostname.endsWith(".state.nm.us")||["reactwarn.floridajobs.org","www.illinoisworknet.com","www.tcsg.edu","docs.google.com","kydev.my.salesforce.com","www.laworks.net","www.kansasworks.com","www.vermontjoblink.com","workforcewv.org","jobsnd.com","scworks.org"].includes(u.hostname);

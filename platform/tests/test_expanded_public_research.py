@@ -12,7 +12,7 @@ def test_warn_preserves_original_evidence_and_omits_estimates():
     assert result["effective_date"] is None
     assert result["workers"]==100
     assert result["source_url"]==row["raw_notice_url"]
-    assert normalize(dict(row,closure_category="Non-WARN"),date(2026,12,16)) is None
+    assert normalize(dict(row,closure_category="Non-WARN"),date(2026,12,16))["category"]=="Non-WARN"
     assert normalize(dict(row,notice_date="2024-01-01"),date(2026,12,16)) is None
     assert normalize(dict(row,source_url="javascript:alert(1)",raw_notice_url=""),date(2026,12,16)) is None
 

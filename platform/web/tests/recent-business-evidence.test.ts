@@ -25,7 +25,7 @@ describe("Recent evidence in the responsive intelligence screeners",()=>{
     expect(sql).toContain("COALESCE(e.announced_date,e.event_date) BETWEEN");
     expect(sql).toContain("source_checkpoints sc");
     expect(sql).toContain("NOT EXISTS (SELECT 1 FROM direct");
-    expect(params).toEqual([["maryland_warn","virginia_warn"],["layoff","closure"],"VA","","",5,30,"",true,"warn_index_public"]);
+    expect(params).toEqual([["maryland_warn","virginia_warn"],["layoff","closure","furlough"],"VA","","",5,30,"",true,"warn_index_public"]);
   });
   it("rejects non-official source URLs and generic expansion summaries",async()=>{
     mocked.mockResolvedValueOnce([{source_url:"https://commerce.maryland.gov/press-room/a"},{source_url:"https://example.com/fake"}] as never);
@@ -69,4 +69,12 @@ describe("Recent evidence in the responsive intelligence screeners",()=>{
     expect(sql).not.toContain("GREATEST(CASE WHEN s.${scoreColumn}_score IS NOT NULL THEN s.${scoreColumn}_date::date END");
     expect(table).toContain("Assessed {dateLabel(item.date)}");
   });
+});
+import {parsePredictionInput} from "@/lib/company-screener-input";
+it("screens on counts independently of funding and dates the actual award",()=>{
+ expect(parsePredictionInput({fewer_awards:"1"}).fewerAwards).toBe(true);
+ expect(parsePredictionInput({}).fewerAwards).toBe(false);
+ const sql=read("lib/company-intelligence.ts");
+ expect(sql).toContain("s.award_baseline_supported AND s.new_awards_baseline_annual::numeric > s.new_awards_12m");
+ expect(sql).toContain("THEN s.latest_award_date::date END");
 });

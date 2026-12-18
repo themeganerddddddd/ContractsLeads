@@ -38,7 +38,7 @@ const CONTENT: Record<PredictionKind,Config> = {
   },
   contraction: {
     index:"02",title:"Retention Intelligence",headline:"Retention intelligence",
-    purpose:"Prioritize retention outreach using supported contraction, closure and workforce-change indicators—not an isolated contract reduction.",
+    purpose:"Review workforce notices, closures and firms winning fewer awards than their prior three-year annual average. A slowdown alone does not establish layoffs.",
     assessment:"contraction",signal:"Retention",
   },
 };
@@ -112,9 +112,9 @@ function RankedSignalsTable({kind,rows,notices}:{kind:PredictionKind;rows:Predic
             {notice.observed_name?<Link className="fq-table-action" href={"/companies?q="+encodeURIComponent(notice.observed_name)}>Find company ↗</Link>:null}
           </td>
           <td className="fq-momentum-table-cell" data-label="Contract funding" role="cell"><span className="fq-no-warn">Not linked</span></td>
-          {kind==="contraction"?<td className="fq-warn-column" data-label="WARN / retention alerts" role="cell"><strong className="fq-warn-alert">{notice.source_system==="warn_index_public"?"Indexed WARN":"Official WARN"}</strong><small>{notice.jobs_affected!=null?`${Number(notice.jobs_affected).toLocaleString()} reported affected jobs`:"Jobs not reported"}</small></td>:null}
+          {kind==="contraction"?<td className="fq-warn-column" data-label="WARN / retention alerts" role="cell"><strong className="fq-warn-alert">{notice.event_type==="non_warn"?"Non-WARN notice":notice.source_system==="warn_index_public"?"Indexed WARN":"Official WARN"}</strong><small>{notice.jobs_affected!=null?`${Number(notice.jobs_affected).toLocaleString()} reported affected jobs`:"Jobs not reported"}</small></td>:null}
           <td data-label="New awards vs. normal" role="cell"><span className="fq-no-warn">Not linked</span></td>
-          <td data-label="Key evidence" role="cell"><small>Not a ranked assessment</small><strong>{kind==="expansion"?notice.title:notice.event_type==="closure"?"Reported closure":notice.event_type==="layoff"?"Reported layoff":"Workforce notice"}</strong><small>{evidenceSourceLabel(notice)}</small><a className="fq-table-action" href={notice.source_url} target="_blank" rel="noopener noreferrer">Original source ↗</a></td>
+          <td data-label="Key evidence" role="cell"><small>Not a ranked assessment</small><strong>{kind==="expansion"?notice.title:notice.event_type==="closure"?"Reported closure":notice.event_type==="layoff"?"Reported layoff":notice.event_type==="furlough"?"Reported furlough":"Workforce notice"}</strong><small>{evidenceSourceLabel(notice)}</small><a className="fq-table-action" href={notice.source_url} target="_blank" rel="noopener noreferrer">Original source ↗</a></td>
           <td data-label="Signal date" role="cell"><time dateTime={notice.date}>{dateLabel(notice.date)}</time><small>{kind==="expansion"?"Source published":"Notice published"}</small></td>
         </tr>;
       }
@@ -128,10 +128,11 @@ function RankedSignalsTable({kind,rows,notices}:{kind:PredictionKind;rows:Predic
         row.probability != null;
       const band=evidenceBand(item.score);
       const contract = assessProcurementMomentum({current:row.obligations_12m,annualBaseline:row.obligations_baseline_annual,baselineSupported:row.baseline_supported});
-      const procurementCue = kind === "moves" ? row.new_work_states_12m > 0 : kind === "expansion" ? contract.status === "above" : contract.status === "below";
+      const fewer=kind==="contraction"&&row.award_baseline_supported&&Number(row.new_awards_baseline_annual)>row.new_awards_12m;
+      const procurementCue = fewer || ( kind === "moves" ? row.new_work_states_12m > 0 : kind === "expansion" ? contract.status === "above" : contract.status === "below");
       const officialWorkforceCue = kind === "contraction" && (row.warn_notice_count_24m>0 || row.has_confirmed_contraction);
-      const cueLabel = kind === "moves" ? "New contract work geography" : kind === "expansion" ? "Above-normal contracts" : "Below-normal contracts";
-      const cueExplanation = kind === "moves"
+      const cueLabel = fewer ? "Fewer new awards" : kind === "moves" ? "New contract work geography" : kind === "expansion" ? "Above-normal contracts" : "Below-normal contracts";
+      const cueExplanation = fewer ? "Award count fell below the prior three-year annual average. Check procurement cycles and reporting delays before outreach." : kind === "moves"
         ? `${row.new_work_states_12m} newly observed out-of-state work-performance market(s), not verified relocation destinations`
         : contract.relativeChangePct === null ? "No company-specific baseline" :
           `${contract.relativeChangePct > 0 ? "+" : ""}${contract.relativeChangePct.toFixed(0)}% net obligations vs own prior 3-year annual normal`;
@@ -143,8 +144,8 @@ function RankedSignalsTable({kind,rows,notices}:{kind:PredictionKind;rows:Predic
           <strong className="fq-warn-alert">Official WARN · {row.warn_notice_count_24m}</strong>
           <small>{row.warn_jobs_affected_24m>0?`${row.warn_jobs_affected_24m.toLocaleString()} reported affected jobs`:"Workforce notice recorded"}</small>
           {row.latest_warn_source_url ? <a href={row.latest_warn_source_url} target="_blank" rel="noopener noreferrer">Official notice ↗</a> : null}
-        </>:row.has_confirmed_contraction?<strong className="fq-confirmed-risk">Verified location contraction</strong>:<span className="fq-no-warn">No verified WARN</span>}</td>:null}
-        <td data-label="New awards vs. normal" role="cell"><AwardActivity row={row}/></td>
+        </>:row.has_confirmed_contraction?<strong className="fq-confirmed-risk">Verified location contraction</strong>:<span className="fq-no-warn">No linked WARN</span>}</td>:null}
+        <td data-label="New awards vs. normal" role="cell">{fewer?<small>Fewer awards</small>:null}<AwardActivity row={row}/></td>
         <td data-label="Key evidence" role="cell"><div className="terminal-indication">
           {calibrated?
             <strong className="terminal-probability">{Math.round(Number(row.probability)*100)}% <span>validated {kind==="contraction"?"contraction":kind==="moves"?"relocation":"expansion"} likelihood</span></strong> :
@@ -154,7 +155,7 @@ function RankedSignalsTable({kind,rows,notices}:{kind:PredictionKind;rows:Predic
           {item.score!=null && evidence.date?<small>Evidence observed {dateLabel(evidence.date)}</small>:null}
           {item.score!=null && evidence.sourceUrl?<a className="fq-table-action" href={evidence.sourceUrl} target="_blank" rel="noopener noreferrer">Original source ↗</a>:null}
           {item.explanation && item.explanation.length>140?<details className="fq-evidence-details"><summary>View evidence</summary><small>{item.explanation}</small></details>:<small>{item.explanation||(officialWorkforceCue?"Company-linked verified WARN, closure, or contraction evidence. Investigate locally." :procurementCue?cueExplanation:"Open company dossier for supporting sources.")}</small>}</td>
-        <td data-label="Signal date" role="cell">{dateLabel(row.evidence_date)}<small>{row.evidence_date && row.evidence_date===row.latest_warn_date?"Notice published":row.evidence_date && row.evidence_date===row.supporting_evidence_date?"Supporting evidence":row.evidence_date && row.evidence_date===row.latest_transaction_date && procurementCue?"Contract action":calibrated?"Latest validated model record":"Evidence date not reported"}</small>{item.score!=null && item.date?<small>Assessed {dateLabel(item.date)}</small>:null}</td>
+        <td data-label="Signal date" role="cell">{dateLabel(row.evidence_date)}<small>{row.evidence_date && row.evidence_date===row.latest_award_date && fewer?"Last award":row.evidence_date && row.evidence_date===row.latest_warn_date?"Notice published":row.evidence_date && row.evidence_date===row.supporting_evidence_date?"Supporting evidence":row.evidence_date && row.evidence_date===row.latest_transaction_date && procurementCue?"Contract action":calibrated?"Latest validated model record":"Evidence date not reported"}</small>{item.score!=null && item.date?<small>Assessed {dateLabel(item.date)}</small>:null}</td>
       </tr>;
     })}</tbody>
   </table></div>;
@@ -202,9 +203,11 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
     states=options.states;
   } catch {unavailable=true;}
 
-  const notices = !unavailable && kind!=="moves" && input.page===1 && input.rank==="recent" ? (await getRecentBusinessEvidence(kind,values,12,true)).rows : [];
+  const notices = !unavailable && kind!=="moves" && !(kind==="contraction"&&input.fewerAwards) && input.page===1 && input.rank==="recent" ? (await getRecentBusinessEvidence(kind,values,kind==="contraction"?25:12,true)).rows : [];
   const title = copy.title;
   const searchQuery=Object.fromEntries(Object.entries(raw).filter(([key,value])=>key!=="page" && typeof value==="string"));
+  const awardParams=new URLSearchParams(searchQuery as Record<string,string>);
+  if(input.fewerAwards)awardParams.delete("fewer_awards");else awardParams.set("fewer_awards","1");
   const sortHref=(rank:string)=>{const params=new URLSearchParams({...searchQuery,rank});return path+"?"+params.toString();};
   return <div className={`terminal-view bc-intelligence-view${dashboard?" bc-dashboard-mode":""}`}>
     {!dashboard ? <section className="terminal-heading">
@@ -235,6 +238,7 @@ export async function PredictionScreener({kind,searchParams,dashboard=false}:{
         <>
           {data?.resultLimited?<PaywallNotice title={`Showing ${data.visibleTotal.toLocaleString()} ranked results`}>Additional company records and advanced analysis depend on your plan and available source coverage.</PaywallNotice>:null}
           <div className="fq-result-tools"><nav aria-label="Sort results" className="fq-result-sort">
+            {kind==="contraction"?<><Link href={path+"?"+awardParams} aria-current={input.fewerAwards?"page":undefined}>{input.fewerAwards?"Fewer awards ×":"Fewer awards"}</Link><Link href={"/workforce-notices?"+new URLSearchParams({state:values.state||"",q:values.q||""})}>Workforce notices ↗</Link></>:null}
             <Link href={sortHref("recent")} aria-current={input.rank==="recent"?"page":undefined}>Newest</Link>
             <Link href={sortHref("evidence")} aria-current={input.rank==="evidence"?"page":undefined}>Strongest evidence</Link>
             <Link href={sortHref("likelihood")} aria-current={input.rank==="likelihood"?"page":undefined}>Validated likelihood</Link>

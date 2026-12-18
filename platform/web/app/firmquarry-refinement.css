@@ -336,3 +336,7 @@
 .fr-up{color:#096844}.fr-down{color:#984525}
 .fr-page #methods{padding-top:25px;font-size:14px}
 @media(min-width:1050px){.fr-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fr-metros{margin-top:35px;border-top:1px solid #dbe6e6;padding:20px 0}
+.fr-metros>div{display:grid;gap:0 26px;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr))}
+.fr-metros a{font-size:13px;padding:12px 0;border-bottom:1px solid #dbe6e6;text-decoration:none}
+.fr-metros a:hover{text-decoration:underline}

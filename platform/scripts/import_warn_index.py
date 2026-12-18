@@ -57,8 +57,8 @@ def normalize(row, today):
             or not employer or not source or not re.fullmatch("[a-f0-9]{32}",identifier)):
         return None
     category=text(row.get("closure_category"),40)
-    if category=="Non-WARN":
-        return None
+    if category.casefold()=="non-warn":
+        category="Non-WARN"
     estimated=text(row.get("effective_date_estimated")).lower() in ("true","1","yes")
     effective=date_value(row.get("effective_date"))
     try:
@@ -88,7 +88,7 @@ def main():
         cached=conn.execute("SELECT metadata FROM source_checkpoints WHERE source_system=%s AND checkpoint_key='snapshot'",(SOURCE,)).fetchone()
         previous=(cached or {}).get("metadata") or {}
         headers={"User-Agent":"FirmQuarry public data collection (support@firmquarry.com)"}
-        if previous.get("etag"):
+        if previous.get("etag") and previous.get("workforce_version")==2:
             headers["If-None-Match"]=previous["etag"]
         with requests.get(URL,headers=headers,stream=True,timeout=(15,120)) as response:
             if response.status_code==304:
@@ -134,7 +134,7 @@ def main():
         conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata)
           VALUES (%s,'snapshot','success',%s) ON CONFLICT(source_system,checkpoint_key)
           DO UPDATE SET status='success',metadata=EXCLUDED.metadata,updated_at=now()""",
-          (SOURCE,Jsonb({"etag":etag,"latest":latest,"count":len(records),"states":len({r["state"] for r in records}),
+          (SOURCE,Jsonb({"workforce_version":2,"etag":etag,"latest":latest,"count":len(records),"states":len({r["state"] for r in records}),
                         "snapshot_checked":today.isoformat(),"dataset":DATASET,"license":LICENSE})))
         conn.execute("""UPDATE data_sources SET quality_status='healthy',last_success_at=now(),last_attempt_at=now(),
           coverage_end=%s,last_record_count=%s,updated_at=now() WHERE source_system=%s""",(latest,len(records),SOURCE))

@@ -39,6 +39,7 @@ export type PredictionInput = {
   obligations12mMin?: number;
   baselineAnnualMin?: number;
   baselineTrend?: "above" | "below";
+  fewerAwards?: boolean;
   rank: "likelihood" | "evidence" | "recent";
   page: number;
 };
@@ -99,6 +100,7 @@ export function parsePredictionInput(raw: RawParams): PredictionInput {
     obligations12mMin: optionalNumber(one(raw.obligations_12m_min)),
     baselineAnnualMin: optionalNumber(one(raw.baseline_annual_min)),
     baselineTrend: baselineTrend(one(raw.baseline_trend)),
+    fewerAwards: one(raw.fewer_awards)==="1",
     rank: ranking === "evidence" || ranking === "recent" ? ranking : "likelihood",
     page: positiveInteger(one(raw.page), 1),
   };

@@ -51,6 +51,7 @@ export function MarketFilterBar({
   }, [country, state]);
   const stateName = US_STATES.find(([code])=>code===state)?.[1] || state;
   return <form className="market-filter-bar bc-market-form" method="get" action={action} role="search">
+    {action==="/predicted-contraction" && values.fewerAwards?<input type="hidden" name="fewer_awards" value="1"/>:null}
     <div className="market-filter-top">
       <div className="market-filter-title"><span className="market-filter-icon" aria-hidden="true">⌕</span><div>
         <strong>Refine your search</strong>

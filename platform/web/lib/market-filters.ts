@@ -8,6 +8,7 @@ export type MarketFilterValues = {
   recencyDays?: number;
   horizon?: number;
   rank?: string;
+  fewerAwards?: boolean;
   sort?: string;
   governmentMin?: number;
   obligations12mMin?: number;

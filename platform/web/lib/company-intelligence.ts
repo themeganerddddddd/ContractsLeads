@@ -29,6 +29,7 @@ export type CompanySnapshotRow = {
   new_awards_12m: number;
   new_awards_baseline_annual: string | null;
   award_baseline_supported: boolean;
+  latest_award_date: string | null;
   new_work_states_12m: number;
   warn_notice_count_24m: number;
   warn_jobs_affected_24m: number;
@@ -131,6 +132,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
     count(*) FILTER (WHERE award_date >= current_date - interval '12 months' AND award_date <= current_date)::integer AS new_awards_12m,
     count(*) FILTER (WHERE award_date >= current_date - interval '48 months'
       AND award_date < current_date - interval '12 months') / 3.0 AS new_awards_baseline_annual,
+    max(award_date) FILTER(WHERE award_date<=current_date) AS latest_award_date,
     min(award_date) <= current_date - interval '48 months' AS award_baseline_supported
   FROM awards
   WHERE NOT is_demo AND NOT is_benchmark
@@ -270,7 +272,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
     ta.obligations_baseline_annual::text,
     COALESCE(ta.baseline_supported,false) AS baseline_supported,
     COALESCE(aa.new_awards_12m,0)::integer AS new_awards_12m,
-    aa.new_awards_baseline_annual::text,
+    aa.new_awards_baseline_annual::text,aa.latest_award_date::text,
     COALESCE(aa.award_baseline_supported,false) AS award_baseline_supported,
     COALESCE(nws.count_12m,0) AS new_work_states_12m,
     COALESCE(wa.notice_count_24m,0) AS warn_notice_count_24m,
@@ -455,10 +457,14 @@ export async function searchPredictionCompanies(
     : kind === "contraction"
       ? "(s.baseline_supported AND s.obligations_baseline_annual::numeric > 0 AND s.obligations_12m::numeric <= s.obligations_baseline_annual::numeric*.75 AND s.obligations_baseline_annual::numeric - s.obligations_12m::numeric >= 250000)"
       : "(s.new_work_states_12m > 0)";
+  const fewerAwards = kind==="contraction"
+    ? "(s.award_baseline_supported AND s.new_awards_baseline_annual::numeric > s.new_awards_12m)"
+    : "false";
+  if(kind==="contraction" && input.fewerAwards) filters.clauses.push(fewerAwards);
   const officialWarnCue = kind === "contraction"
     ? "(s.warn_notice_count_24m > 0 OR s.has_confirmed_contraction)"
     : "false";
-  filters.clauses.push(`(s.${scoreColumn}_score IS NOT NULL OR (cp.probability IS NOT NULL AND cp.data_sufficiency = 'sufficient' AND pm.probability_eligible = true AND pm.status = 'active') OR ${contractCue} OR ${officialWarnCue})`);
+  filters.clauses.push(`(s.${scoreColumn}_score IS NOT NULL OR (cp.probability IS NOT NULL AND cp.data_sufficiency = 'sufficient' AND pm.probability_eligible = true AND pm.status = 'active') OR ${contractCue} OR ${fewerAwards} OR ${officialWarnCue})`);
   // Model recalculation time is not an event date. Assessment items are chronological;
   // use the latest positive-point observation, skipping expired zero-point items.
   const assessmentEvidenceDate = `CASE WHEN s.${scoreColumn}_score IS NOT NULL THEN LEFT(
@@ -466,7 +472,7 @@ export async function searchPredictionCompanies(
       THEN s.${scoreColumn}_components->'items'->-1->>'observed_at'
       ELSE jsonb_path_query_array(s.${scoreColumn}_components, '$.items[*] ? (@.points > 0)')->-1->>'observed_at'
     END,10)::date END`;
-  const evidenceDate = `GREATEST(${assessmentEvidenceDate}, CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END, ${kind === "contraction" ? "s.latest_warn_date::date" : "NULL::date"}, CASE WHEN pm.probability_eligible = true AND pm.status = 'active' AND cp.data_sufficiency = 'sufficient' AND cp.probability IS NOT NULL THEN cp.as_of_date::date END)`;
+  const evidenceDate = `GREATEST(${assessmentEvidenceDate}, CASE WHEN ${fewerAwards} THEN s.latest_award_date::date END, CASE WHEN ${contractCue} THEN s.latest_transaction_date::date END, ${kind === "contraction" ? "s.latest_warn_date::date" : "NULL::date"}, CASE WHEN pm.probability_eligible = true AND pm.status = 'active' AND cp.data_sufficiency = 'sufficient' AND cp.probability IS NOT NULL THEN cp.as_of_date::date END)`;
   if (input.recencyDays) {
     filters.add(
       `${evidenceDate} >= current_date - (?::integer * interval '1 day')`,
