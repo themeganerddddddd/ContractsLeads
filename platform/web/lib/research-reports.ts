@@ -48,10 +48,10 @@ const fetchRows=unstable_cache(async()=>{
  SELECT g.topic,g.name,g.slug,g.dollars::text AS amount,g.previous_amount::text AS prior,g.awards,
  g.sample::text,a.source_url AS source,begin_date::text AS start,(stop-1)::text AS finish,
  prior_date::text AS previous,g.latest::text FROM ranked g JOIN awards a ON a.id=g.sample CROSS JOIN dates
- WHERE position<=CASE WHEN g.topic='federal-contracts-by-metro' THEN 50 ELSE 20 END ORDER BY g.topic,g.position`,[Object.keys(states).filter(code=>!["GU","VI","PR"].includes(code)),regions,JSON.stringify(metroCounties),metroTopics.map(t=>t.metro)],10000);
+ WHERE position<=CASE WHEN g.topic='federal-contracts-by-state' THEN 51 WHEN g.topic='federal-contracts-by-metro' THEN 50 ELSE 20 END ORDER BY g.topic,g.position`,[Object.keys(states).filter(code=>!["GU","VI","PR"].includes(code)),regions,JSON.stringify(metroCounties),metroTopics.map(t=>t.metro)],10000);
  if(!rows.length)throw new Error("No reportable funding");
  return rows;
-},["fq-research-rolling-v2"],{revalidate:3600});
+},["fq-research-rolling-v3"],{revalidate:3600});
 
 export const reports=cache(async()=>{
  if(!process.env.DATABASE_URL)return [];

@@ -3,12 +3,16 @@
 import { FormEvent, useState } from "react";
 
 export function AdminDataClient() {
+  const [stats,setStats]=useState<Record<string,number|string>|null>(null);
   const [token, setToken] = useState("");
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState("");
   async function load(event: FormEvent) {
     event.preventDefault();
     setError("");
+    setStats(null);
+    const metrics=await fetch("/api/admin/engagement",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    if(metrics.ok)setStats(await metrics.json());
     const response = await fetch("/api/health/data", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
     if (!response.ok) {
       setData(null);
@@ -19,6 +23,7 @@ export function AdminDataClient() {
   }
   return <>
     <form className="search-panel" onSubmit={load}><div className="query-row"><label><span>Internal health token</span><input type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" /></label><button className="button primary" type="submit">Load statistics</button></div></form>
+    {stats?<section><h2>Signed-in usage</h2><div className="fd-metrics">{Object.entries(stats).map(([key,value])=><div key={key}>{key}<strong>{value??0}</strong></div>)}</div><p>Returns use the exact UTC day after first recorded activity. Only completed observation windows are included.</p></section>:null}
     {error ? <p role="alert">{error}</p> : null}
     {data ? <>
       <div className="metrics-grid"><div className="metric-card"><span>Status</span><strong>{data.status}</strong></div><div className="metric-card"><span>Database bytes</span><strong>{Number(data.capacity?.database_bytes || 0).toLocaleString()}</strong></div><div className="metric-card"><span>Companies</span><strong>{Number(data.inventory?.companies || 0).toLocaleString()}</strong></div><div className="metric-card"><span>Transactions</span><strong>{Number(data.inventory?.transactions || 0).toLocaleString()}</strong></div></div>

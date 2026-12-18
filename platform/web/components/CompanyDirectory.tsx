@@ -59,7 +59,7 @@ export async function CompanyDirectory({searchParams,locationFocus=false}:{
       {offline ? <RankingsEmptyState variant="companies"/> : <>
         {result?.resultLimited?<PaywallNotice title={`Showing ${result.visibleTotal.toLocaleString()} companies`}>Additional company records and full historical analysis depend on your plan.</PaywallNotice>:null}
         <div className="fq-result-tools"><p className="fq-table-legend">Funding and new awards: latest 12 months versus the prior three-year annual normal. Award activity is not a forecast.</p>{viewer?.user&&can(viewer.plan,"saved_searches")?<SaveSearchButton query={{...Object.fromEntries(Object.entries(raw).filter(([key,value])=>key!=="page"&&typeof value==="string")),_path:path}}/>:null}</div>
-        <CompanyTable rows={result?.rows||[]} canTrack={Boolean(viewer?.user)&&can(viewer!.plan,"company_watches")}/>
+        <CompanyTable path={path} raw={raw} sort={input.sort} rows={result?.rows||[]} canTrack={Boolean(viewer?.user)&&can(viewer!.plan,"company_watches")}/>
         {result?<Pagination page={result.page} pageSize={result.pageSize} total={result.visibleTotal} params={raw} basePath={path}/>:null}
       </>}
     </section>

@@ -20,3 +20,4 @@
 \ir migrations/0017_firmquarry_auth.sql
 \ir migrations/0018_firmquarry_stripe_customers.sql
 \ir migrations/0019_firmquarry_email_accounts.sql
+\ir migrations/0020_workspace.sql

@@ -9,7 +9,10 @@ export const exportHeaders = [
 
 export function csvEscape(value: unknown): string {
   if (value === null || value === undefined) return "";
-  return `"${String(value).replaceAll('"', '""')}"`;
+  const text=String(value);
+  // Avoid evaluating source-provided text as a spreadsheet formula.
+  const literal=/^\s*[=+@-]/.test(text)&&!/^[-+]?\d+(?:\.\d+)?$/.test(text)?"'"+text:text;
+  return '"'+literal.replaceAll('"','""')+'"';
 }
 
 export function contractsToCsv(rows: Array<ContractRow & Record<string, unknown>>): string {
@@ -21,4 +24,12 @@ export function contractsToCsv(rows: Array<ContractRow & Record<string, unknown>
     row.source_url
   ].map(csvEscape).join(","));
   return [exportHeaders.map(csvEscape).join(","), ...lines].join("\r\n");
+}
+
+import type {Brief} from "./brief";
+
+export function companyCsv(rows:Brief[],base:string){
+ const headers=["Company","UEI","Recipient state","Industry","Most frequent award NAICS","12M obligations USD","Prior 12M obligations USD","New awards 12M","Work states 12M","Leading agency","Positive funding share (%)","Known end dates","Ending within 180 days","Latest action within two years","Profile URL","Latest award URL"];
+ const data=rows.map(r=>[r.name,r.uei,r.state,r.sector,r.naics,r.funding,r.prior,r.awards,r.markets,r.agency,r.share,r.dated,r.dated?r.ending:null,r.last,base+"/company/"+encodeURIComponent(r.slug),r.latest_id?base+"/contract/"+r.latest_id:null]);
+ return [headers,...data].map(line=>line.map(csvEscape).join(",")).join("\r\n");
 }

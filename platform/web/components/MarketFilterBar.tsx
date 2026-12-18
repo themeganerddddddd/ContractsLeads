@@ -135,6 +135,8 @@ export function MarketFilterBar({
             <select name="sort" defaultValue={values.sort||"government_desc"}>
               <option value="government_desc">Government Business — largest</option>
               <option value="obligations_12m_desc">12M net obligations</option>
+              <option value="awards_desc">New awards — most</option>
+              <option value="latest_change">Latest change</option>
               <option value="latest_signal">Latest signal</option>
               <option value="company">Company name</option>
             </select>

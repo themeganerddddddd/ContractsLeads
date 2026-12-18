@@ -1,15 +1,16 @@
 "use client";
-
 import { useState } from "react";
-
-export function WatchCompanyButton({ companyId, compact = false }: { companyId: string; compact?: boolean }) {
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  async function watch() {
-    setStatus("saving");
-    const response = await fetch("/api/company-watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ company_id: companyId }) });
-    setStatus(response.ok ? "saved" : "error");
-  }
-  return <button className={compact ? "table-action button-reset" : "button secondary"} type="button" onClick={watch} disabled={status === "saving" || status === "saved"} aria-live="polite">
-    {status === "saved" ? "Tracked" : status === "saving" ? "Saving…" : status === "error" ? "Try again" : compact ? "Track" : "Track company"}
-  </button>;
+import {useRouter} from "next/navigation";
+export function WatchCompanyButton({companyId,compact=false,initial=false}:{companyId:string;compact?:boolean;initial?:boolean}){
+ const [active,set]=useState(initial),[busy,wait]=useState(false),[error,fail]=useState("");
+ const router=useRouter();
+ async function toggle(){
+  wait(true);fail("");
+  try{
+   const res=await fetch("/api/company-watches",{method:active?"DELETE":"POST",headers:{"content-type":"application/json"},body:JSON.stringify({company_id:companyId})});
+   if(!res.ok){fail(res.status===403?"Pro plan required":"Could not update. Try again.");return}
+   set(!active);router.refresh();
+  }catch{fail("Connection failed. Try again.")}finally{wait(false)}
+ }
+ return <><button className={compact?"fd-btn":"button secondary"} onClick={toggle} aria-pressed={active} disabled={busy}>{busy?"Saving…":active?"Untrack":compact?"Track":"Track company"}</button><small role="status">{error}</small></>
 }

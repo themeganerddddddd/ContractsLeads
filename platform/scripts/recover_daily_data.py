@@ -47,6 +47,12 @@ def main() -> int:
                                    settings.overlap_days, batch_size=min(settings.batch_size, 100), capacity_guard=guard)
         if args.mode == "sample":
             result = service.recovery_sample(yesterday, max_records=500)
+            try:
+                from scripts.award_periods import refresh
+                refresh(repo.connection)
+            except Exception as exc:
+                repo.connection.rollback()
+                print("Contract period refresh unavailable:",type(exc).__name__)
             print(json.dumps(result, default=str))
             return 0 if result["status"] in ("success", "partial") and not result["failed"] else 2
         checkpoint = repo.last_successful_checkpoint("usaspending")

@@ -101,7 +101,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
   SELECT a.recipient_company_id AS company_id,
     sum(t.obligation) FILTER (WHERE t.obligation IS NOT NULL) AS government_business,
     sum(t.obligation) FILTER (
-      WHERE t.obligation IS NOT NULL AND t.action_date >= current_date - interval '365 days'
+      WHERE t.obligation IS NOT NULL AND t.action_date BETWEEN current_date - interval '365 days' AND current_date
     ) AS obligations_12m,
     sum(t.obligation) FILTER (
       WHERE t.obligation IS NOT NULL AND t.action_date >= current_date - interval '48 months'
@@ -141,7 +141,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
   SELECT DISTINCT a.recipient_company_id AS company_id,upper(a.performance_state) AS state
   FROM awards a JOIN companies c ON c.id=a.recipient_company_id
   WHERE NOT a.is_demo AND NOT a.is_benchmark
-    AND a.award_date >= current_date - interval '12 months'
+    AND a.award_date BETWEEN current_date - interval '12 months' AND current_date
     AND upper(a.performance_state) ~ '^[A-Z]{2}$'
     AND upper(a.performance_state) <> upper(COALESCE(c.recipient_state,''))
 ), new_work_states AS MATERIALIZED (
@@ -316,7 +316,7 @@ const SNAPSHOT_CTES = `WITH transaction_activity AS MATERIALIZED (
     OR sc.company_id IS NOT NULL
     OR wa.company_id IS NOT NULL
     OR lc.score IS NOT NULL
-    OR EXISTS (SELECT 1 FROM company_watches w WHERE w.company_id=c.id)
+    OR EXISTS (SELECT 1 FROM company_watches w WHERE w.company_id=c.id AND w.user_id=$1::uuid)
   )
 )`;
 
@@ -380,6 +380,7 @@ function applyScreenerFilters(filters: SqlFilters, input: CompanyScreenerInput) 
 
 function sortSql(sort: CompanySort) {
   const sorts: Record<CompanySort, string> = {
+    awards_desc: "s.new_awards_12m DESC NULLS LAST,s.canonical_name",
     government_desc: "s.government_business::numeric DESC NULLS LAST,s.canonical_name",
     obligations_12m_desc: "s.obligations_12m::numeric DESC NULLS LAST,s.canonical_name",
     latest_signal:
@@ -405,7 +406,7 @@ export async function searchCompanySnapshots(
     `${SNAPSHOT_CTES}
      SELECT s.*,count(*) OVER()::text AS full_count
      FROM company_snapshot s ${filters.text()}
-     ORDER BY ${sortSql(input.sort)}
+     ORDER BY ${sortSql(input.sort)},s.id
      LIMIT $${values.length - 1} OFFSET $${values.length}`,
     values,
   );

@@ -7,9 +7,9 @@ import { compactMoney } from "@/lib/format";
 type AnnualPoint = { year: string | number; activity: string | number | null };
 
 export function ContractHistoryChart({ annual }: { annual: AnnualPoint[] }) {
-  const [period, setPeriod] = useState<"5" | "all">("5");
+  const [period, setPeriod] = useState<"1" | "3" | "5" | "10" | "all">("5");
   const history = [...annual].filter(row => Number.isFinite(Number(row.year)) && row.activity !== null).sort((a, b) => Number(a.year) - Number(b.year));
-  const visible = period === "5" ? history.slice(-5) : history;
+  const visible = period==="all"?history:history.filter(p=>Number(p.year)>=Number(history.at(-1)?.year)-Number(period)+1);
   const maximum = Math.max(1, ...visible.map(point => Math.abs(Number(point.activity))));
   const width = 830, plotStart = 53, plotWidth = 738, baseline = 135, halfHeight = 91;
   const interval = plotWidth / Math.max(visible.length, 1);
@@ -22,7 +22,7 @@ export function ContractHistoryChart({ annual }: { annual: AnnualPoint[] }) {
     <div className="studio-history-heading">
       <div><p className="studio-chart-kicker">GOVERNMENT BUSINESS / ANNUAL HISTORY</p><h3>Annual net U.S. obligations</h3><p>Disclosed federal transaction obligations, including deobligations. Not company revenue or contract ceiling.</p></div>
       <div className="studio-range-selector" aria-label="Historical chart period">
-        <button type="button" aria-pressed={period === "5"} className={period === "5" ? "active" : ""} onClick={() => setPeriod("5")}>Latest 5</button>
+        {(["1","3","5","10"] as const).map(n=><button key={n} type="button" aria-pressed={period===n} className={period===n?"active":""} onClick={()=>setPeriod(n)}>{n}Y</button>)}
         <button type="button" aria-pressed={period === "all"} className={period === "all" ? "active" : ""} onClick={() => setPeriod("all")}>All years</button>
       </div>
     </div>

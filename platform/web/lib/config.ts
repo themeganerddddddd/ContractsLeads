@@ -143,3 +143,7 @@ export function publicAppUrl(env: RuntimeEnvironment = process.env): string {
     throw new Error("NEXT_PUBLIC_APP_URL must use http or https");
   return url.origin;
 }
+
+export function digestAvailable(env:RuntimeEnvironment=process.env){
+ return alertEmailEnabled(env)&&Boolean(env.CRON_SECRET && env.AUTH_EMAIL_FROM && (env.RESEND_API_KEY||env.AUTH_RESEND_API_KEY));
+}

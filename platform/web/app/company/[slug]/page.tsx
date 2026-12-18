@@ -1,3 +1,4 @@
+import {Signals} from "@/components/Signals";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -129,7 +130,10 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const [data, snapshot] = await Promise.all([getCompanyProfile(slug), getCompanySnapshotBySlug(slug, viewer.userId)]);
   if (!data) notFound();
 
-  const { company, metrics } = data;
+  const { metrics } = data;
+  const company={...data.company};
+  const fallback=data.industries.find((i:any)=>i.name&&i.name!=="Other");
+  if((!company.industry_name||company.industry_name==="Other")&&fallback)company.industry_name=fallback.name+" (award activity)";
   const establishments = data.establishmentIntelligence.establishments;
   const currentEstablishments = establishments.filter((row: any) => !["closed", "inactive", "ceased"].includes(String(row.location_status).toLowerCase()));
   const latestBusinessChange = data.establishmentIntelligence.recentChanges[0];
@@ -202,12 +206,14 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     {!company.is_demo && !company.is_benchmark ? <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,"\\u003c")}}/>:null}
     <section className="entity-heading company-profile-heading">
       <div className="breadcrumb"><Link href="/companies">Companies</Link><span>/</span><span>{company.canonical_name}</span></div>
-      <div className="entity-header-row"><div><p className="eyebrow">FIRMQUARRY / COMPANY INTELLIGENCE</p><h1>{company.canonical_name}</h1><p className="entity-subtitle">{reported(company.industry_name)} · {geography ? geography + " · " + geographyBasis.toLowerCase() : "Verified headquarters unavailable"}</p>{company.parent_company_name ? <p className="company-parent">Parent: {company.parent_company_name}</p> : null}</div><div className="entity-actions">{hasContracts?<Link className="button studio-profile-history-cta" href={`/company/${company.slug}/contracts`}>View contract history ↗</Link>:null}{viewer.user && can(viewer.plan, "company_watches") ? <WatchCompanyButton companyId={company.id} /> : <Link className="button secondary" href="/pricing#pro">Track with Pro</Link>}<DataNote updated={data.lastUpdated} demo={company.is_demo} source="official procurement and company-intelligence sources" /></div></div>
+      <div className="entity-header-row"><div><p className="eyebrow">FIRMQUARRY / COMPANY INTELLIGENCE</p><h1>{company.canonical_name}</h1><p className="entity-subtitle">{reported(company.industry_name)} · {geography ? geography + " · " + geographyBasis.toLowerCase() : "Verified headquarters unavailable"}</p>{company.parent_company_name ? <p className="company-parent">Parent: {company.parent_company_name}</p> : null}</div><div className="entity-actions">{hasContracts?<Link className="button studio-profile-history-cta" href={`/company/${company.slug}/contracts`}>View contract history ↗</Link>:null}{viewer.user && can(viewer.plan, "company_watches") ? <WatchCompanyButton companyId={company.id} initial={snapshot?.watched} /> : <Link className="button secondary" href="/pricing#pro">Track with Pro</Link>}<DataNote updated={data.lastUpdated} demo={company.is_demo} source="official procurement and company-intelligence sources" /></div></div>
     </section>
 
-    <section className="fq-company-summary" aria-label="Company research summary"><h2>Company research summary</h2><p><strong>{company.canonical_name}</strong>{company.industry_name && company.industry_name!=="Other"?" is listed in "+company.industry_name:" is a company in the FirmQuarry public-source directory"}{geography?". Observed geography: "+geography:""}. {hasContracts?"Explore its disclosed government contract history below.":"Government contract history is not available in this profile."}</p>{snapshot?.latest_transaction_date?<p>Latest stored contract action: <time dateTime={snapshot.latest_transaction_date}>{dateLabel(snapshot.latest_transaction_date)}</time>. {baselineMomentum.status==="above"?"Stored obligations are above the supported historical baseline.":baselineMomentum.status==="below"?"Stored obligations are below the supported historical baseline.":"Contract momentum is not an independently validated business forecast."}</p>:null}<p>Research workforce filings by employer name: <Link href={"/workforce-notices?q="+encodeURIComponent(company.canonical_name)}>Search notices →</Link> (not a verified entity match).</p></section>
+    {snapshot?.obligations_12m!=null?<p className="fd-summary"><strong>{company.canonical_name}</strong> recorded {compactMoney(snapshot.obligations_12m)} in net federal obligations and {snapshot.new_awards_12m} new awards over the past 12 months.{baselineMomentum.relativeChangePct!=null?` Funding was ${Math.abs(baselineMomentum.relativeChangePct).toFixed(1)}% ${baselineMomentum.relativeChangePct>=0?"above":"below"} its previous three-year annual average.`:""}</p>:null}
+    <section className="fq-company-summary" aria-label="Company research summary"><h2>Company research summary</h2><p><strong>{company.canonical_name}</strong>{company.industry_name && company.industry_name!=="Other"?" has recorded work in "+company.industry_name:" is a company in the FirmQuarry public-source directory"}{geography?". Observed geography: "+geography:""}. {hasContracts?"See the federal award records below.":"Government contract history is not available in this profile."}</p>{snapshot?.latest_transaction_date?<p>Latest stored contract action: <time dateTime={snapshot.latest_transaction_date}>{dateLabel(snapshot.latest_transaction_date)}</time>. {baselineMomentum.status==="above"?"Stored obligations are above the supported historical baseline.":baselineMomentum.status==="below"?"Stored obligations are below the supported historical baseline.":"Contract momentum is not an independently validated business forecast."}</p>:null}<p>Research workforce filings by employer name: <Link href={"/workforce-notices?q="+encodeURIComponent(company.canonical_name)}>Search notices →</Link> (not a verified entity match).</p></section>
     <nav className="tabs company-profile-tabs studio-profile-tabs" aria-label="Company profile sections">
       <a href="#overview">Company information</a>
+      {hasContracts?<a href="#exposure">Exposure &amp; peers</a>:null}
       {hasContractBaseline?<a href="#contract-baseline">Contract cycle</a>:null}
       {hasContacts?<a href="#company-contacts">Contacts</a>:null}
       {snapshot?.warn_notice_count_24m ? <a href="#workforce-notices">WARN Notices</a>:null}
@@ -253,6 +259,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     </section>
 
     {hasContractBaseline?<ProcurementBaselinePanel snapshot={snapshot} newWorkMarkets={data.newWorkMarkets || []} />:null}
+    {hasContracts?<Signals slug={slug}/>:null}
     <CompanyWarnNotice snapshot={snapshot} />
 
     {hasLocations?<section className="section profile-section-group" id="locations-change">

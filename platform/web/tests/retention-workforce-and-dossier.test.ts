@@ -19,7 +19,8 @@ describe("Retention WARN sourcing and sparse-data company dossiers",()=>{
    .toBeLessThan(ranked.indexOf("<th scope=\"col\">New awards vs. normal</th>"));
   expect(ranked).toContain('kind==="contraction"?<th scope="col">WARN / retention alerts</th>');
   const directory=read("components/CompanyTable.tsx");
-  expect(directory.indexOf("<th scope=\"col\">Contract funding</th>"))
+  expect(directory).toContain('heading("Contract funding","obligations_12m_desc")');
+  expect(directory.indexOf('heading("Contract funding"'))
    .toBeLessThan(directory.indexOf("<th scope=\"col\">Industry</th>"));
  });
  it("puts company identity and contacts above contract cycle and only renders source-backed sections",()=>{

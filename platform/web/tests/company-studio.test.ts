@@ -21,7 +21,7 @@ describe("Company-first SEO and intelligence experience", () => {
   it("preserves evidence boundaries and allows changing the chart period", () => {
     const chart = read("components/ContractHistoryChart.tsx");
     const radar = read("components/PredictionScreener.tsx");
-    expect(chart).toContain('useState<"5" | "all">');
+    expect(chart).toContain('useState<"1" | "3" | "5" | "10" | "all">');
     expect(chart).toContain("deobligations");
     expect(radar).toContain('row.probability_eligible === true');
     expect(radar).toContain("A procurement cue is not a prediction.");

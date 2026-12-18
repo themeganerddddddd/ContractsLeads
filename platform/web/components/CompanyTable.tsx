@@ -1,3 +1,5 @@
+import { Pick } from "./DeskTools";
+import { DirectoryTools } from "./DirectoryTools";
 import Link from "next/link";
 
 import { WatchCompanyButton } from "@/components/WatchCompanyButton";
@@ -60,10 +62,10 @@ function latestSignal(row: CompanySnapshotRow) {
 
 export function CompanyTable({
   rows,
-  canTrack = false,
+  canTrack = false, path="/companies", raw={}, sort="government_desc",
 }: {
   rows: CompanySnapshotRow[];
-  canTrack?: boolean;
+  canTrack?: boolean; path?:string; raw?:Record<string,string|string[]|undefined>; sort?:string;
 }) {
   if (!rows.length) {
     return (
@@ -74,21 +76,28 @@ export function CompanyTable({
     );
   }
 
+  function heading(label:string,field:string){
+   const params=new URLSearchParams();
+   for(const [k,v] of Object.entries(raw))if(typeof v==="string"&&k!=="page")params.set(k,v);
+   params.set("sort",field);
+   const direction=field==="company"?"ascending":"descending";
+   return <th scope="col" aria-sort={sort===field?direction:undefined}><Link prefetch={false} href={path+"?"+params}>{label}{sort===field?(direction==="ascending"?" ↑":" ↓"):""}</Link></th>;
+  }
   const hasWarn = rows.some(row => row.warn_notice_count_24m > 0 || row.has_confirmed_contraction);
   return (
     <div className="table-wrap company-table-wrap">
-      <table className="data-table company-table">
+      <DirectoryTools key={String(hasWarn)+rows.map(r=>r.id).join()}/><table className="data-table company-table">
         <thead>
           <tr>
-            <th scope="col">Company / geography</th>
-            <th scope="col">Contract funding</th>
+            {heading("Company / geography","company")}
+            {heading("Contract funding","obligations_12m_desc")}
             {hasWarn ? <th scope="col">WARN / retention</th> : null}
-            <th scope="col">New awards vs. normal</th>
+            {heading("New awards vs. normal","awards_desc")}
             <th scope="col">Industry</th>
-            <th scope="col">Latest Change</th>
-            <th scope="col">Government Business</th>
+            {heading("Latest Change","latest_change")}
+            {heading("Government Business","government_desc")}
             <th scope="col">Locations</th>
-            <th scope="col">Latest Signal</th>
+            {heading("Latest Signal","latest_signal")}
             <th scope="col">Track</th>
           </tr>
         </thead>
@@ -99,7 +108,7 @@ export function CompanyTable({
               <tr key={row.id}>
                 <td>
                   <Link className="primary-cell" href={`/company/${row.slug}`}>{row.canonical_name}</Link>
-                  {row.legal_name !== row.canonical_name ? <small>{row.legal_name}</small> : null}
+                  <div className="fd-tools"><Pick slug={row.slug} name={row.canonical_name}/><details><summary>Quick view</summary><p>{row.industry_name} · {row.known_locations} known locations</p><p>{signal.label} · {signal.detail} · {dateLabel(signal.date)}</p><a href={`/company/${row.slug}/contracts`}>Contract history →</a></details></div>{row.legal_name !== row.canonical_name ? <small>{row.legal_name}</small> : null}
                   {row.location_label ? <small>{row.location_label} · {row.location_basis}</small> : null}
                 </td>
                 <td className="numeric fq-momentum-table-cell fq-primary-contract-cell"><ContractAmount row={row}/></td>
@@ -127,7 +136,7 @@ export function CompanyTable({
                 </td>
                 <td className="company-track-cell">
                   {row.watched ? (
-                    <span className="status-badge status-active">Tracked</span>
+                    <WatchCompanyButton companyId={row.id} compact initial/>
                   ) : canTrack ? (
                     <WatchCompanyButton companyId={row.id} compact />
                   ) : (

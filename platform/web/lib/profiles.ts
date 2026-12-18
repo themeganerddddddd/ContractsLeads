@@ -80,7 +80,7 @@ export async function getCompanyProfile(slug: string) {
       `SELECT a.id::text,a.generated_award_id,a.piid,a.title,a.description,a.award_date::text,a.total_obligated::text,
        a.current_value::text,a.potential_value::text,a.awarding_agency,a.performance_city,a.performance_state,
        i.name AS industry_name FROM awards a LEFT JOIN industries i ON i.id=a.primary_industry_id
-       WHERE a.recipient_company_id=$1 AND NOT a.is_benchmark ORDER BY a.award_date DESC NULLS LAST LIMIT 50`,
+       WHERE a.recipient_company_id=$1 AND NOT a.is_benchmark AND NOT a.is_demo AND (a.award_date IS NULL OR a.award_date<=current_date) ORDER BY a.award_date DESC NULLS LAST LIMIT 50`,
       [company.id]
     ),
     query<any>(
@@ -109,8 +109,8 @@ export async function getCompanyProfile(slug: string) {
     ),
     query<any>(
       `SELECT i.name,i.slug,count(*)::text AS award_count,sum(COALESCE(a.total_obligated,0))::text AS activity
-       FROM awards a JOIN industries i ON i.id=a.primary_industry_id WHERE a.recipient_company_id=$1 AND NOT a.is_benchmark
-       GROUP BY i.id ORDER BY activity DESC NULLS LAST`,
+       FROM awards a JOIN industries i ON i.id=a.primary_industry_id WHERE a.recipient_company_id=$1 AND NOT a.is_benchmark AND NOT a.is_demo AND a.award_date<=current_date
+       GROUP BY i.id ORDER BY count(*) DESC,activity DESC NULLS LAST`,
       [company.id]
     ),
     query<any>(

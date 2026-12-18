@@ -1,4 +1,11 @@
+import {SavedGroups} from "@/components/DeskTools";
 
+import {Recent} from "@/components/DeskTools";
+import {Preferences} from "@/components/Preferences";
+import {PortfolioFeed} from "@/components/PortfolioFeed";
+import {query} from "@/lib/db";
+import {can} from "@/lib/entitlements";
+import {digestAvailable} from "@/lib/config";
 import {Suspense} from "react";
 import {RecentBusinessEvidence,getRecentBusinessEvidence} from "@/components/RecentBusinessEvidence";
 import {OfficialContractsExplorer} from "@/components/OfficialContractsExplorer";
@@ -22,10 +29,14 @@ function signal(row:PredictionCompanyRow,type:HomeSignal["type"]):HomeSignal {
    score,cue,probability:validated?row.probability:null,verifiedDestination:supported?Object.values(supported).filter(Boolean).join(", "):null,destinationState:typeof supported?.state==="string"?supported.state.toUpperCase():null,type};
 }
 export default async function WorkspacePage({searchParams}:{searchParams:Promise<RawParams>}){
- const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);const values=parsePredictionInput({...raw,rank:raw.rank??"recent"});
+ const [raw,freshness]=await Promise.all([searchParams,getResearchFreshness()]);const viewer=process.env.DATABASE_URL?await resolveViewer().catch(()=>null):null;
+ const owner=viewer?.userId;
+ const [prefs]=owner?await query("SELECT state,industry,frequency,last_visit::text FROM fq_preferences WHERE user_id=$1",[owner]).catch(()=>[]):[];
+ const options=owner?await query<{slug:string;name:string}>("SELECT slug,name FROM industries ORDER BY name").catch(()=>[]):[];
+ const values=parsePredictionInput({...(!Object.keys(raw).length?{state:prefs?.state,industry:prefs?.industry}:{}),...raw,rank:raw.rank??"recent"});
  let signals:HomeSignal[]=[];let hasDatabase=false;let totals={expansion:0,contraction:0};
  if(process.env.DATABASE_URL)try{
-   const viewer=await resolveViewer();
+   if(!viewer)throw new Error("Viewer unavailable");
    const [expansion,contraction]=await Promise.all([
     searchPredictionCompanies("expansion",{...values,page:1},viewer.plan,viewer.userId),
     searchPredictionCompanies("contraction",{...values,page:1},viewer.plan,viewer.userId)]);
@@ -52,5 +63,5 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
    }
    hasDatabase=true;
  }catch{hasDatabase=false;}
- return <><ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/><div className="fq-recent-grid"><RecentBusinessEvidence kind="expansion" values={values} limit={3}/><RecentBusinessEvidence kind="contraction" values={values} limit={3}/></div><Suspense fallback={<p className="fq-freshness-note">Loading recent official federal awards…</p>}><OfficialContractsExplorer compact/></Suspense></>;
+ return <><SavedGroups/><Recent/>{owner&&viewer?<><Preferences state={prefs?.state||""} industry={prefs?.industry||""} industries={options} frequency={prefs?.frequency||"none"} enabled={can(viewer.plan,"company_watches")&&digestAvailable()}/>{can(viewer.plan,"company_watches")?<PortfolioFeed owner={owner} since={prefs?.last_visit} limit={5}/>:null}</>:null}<ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/><div className="fq-recent-grid"><RecentBusinessEvidence kind="expansion" values={values} limit={3}/><RecentBusinessEvidence kind="contraction" values={values} limit={3}/></div><Suspense fallback={<p className="fq-freshness-note">Loading recent official federal awards…</p>}><OfficialContractsExplorer compact/></Suspense></>;
 }

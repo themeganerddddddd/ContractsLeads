@@ -30,3 +30,12 @@ export async function POST(request: Request) {
   );
   return Response.json(rows[0] || { company_id: parsed.data.company_id, already_watching: true }, { status: rows.length ? 201 : 200 });
 }
+
+export async function DELETE(request:Request){
+ const user=await currentUser();
+ if(!user)return Response.json({error:"Sign in required"},{status:401});
+ const parsed=schema.safeParse(await request.json().catch(()=>null));
+ if(!parsed.success)return Response.json({error:"Invalid company"},{status:400});
+ await query("DELETE FROM company_watches WHERE user_id=$1 AND company_id=$2",[await ensureDatabaseUser(user),parsed.data.company_id]);
+ return new Response(null,{status:204});
+}

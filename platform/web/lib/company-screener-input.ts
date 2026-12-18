@@ -1,4 +1,5 @@
 export type CompanySort =
+  | "awards_desc"
   | "government_desc"
   | "obligations_12m_desc"
   | "latest_signal"
@@ -60,7 +61,7 @@ const positiveInteger = (value: string | undefined, fallback: number) => {
 
 export function parseCompanyScreenerInput(raw: RawParams): CompanyScreenerInput {
   const sort = one(raw.sort);
-  const allowedSorts = new Set<CompanySort>(["government_desc", "obligations_12m_desc", "latest_signal", "latest_change", "company"]);
+  const allowedSorts = new Set<CompanySort>(["awards_desc","government_desc", "obligations_12m_desc", "latest_signal", "latest_change", "company"]);
   return {
     q: one(raw.q)?.trim() || undefined,
     industry: one(raw.industry)?.trim() || undefined,
