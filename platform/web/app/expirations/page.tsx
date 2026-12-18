@@ -1,3 +1,4 @@
+import { Pagination } from "@/components/Pagination";
 import Link from "next/link";
 import { query } from "@/lib/db";
 import { dateLabel } from "@/lib/format";
@@ -9,7 +10,8 @@ export default async function Calendar({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  const { company, days, q } = await searchParams;
+  const raw = await searchParams;
+  const { company, days, q } = raw;
   const period = [30, 90, 180, 365].includes(Number(days)) ? Number(days) : 180;
   const args = [
     typeof company === "string" ? company : "",
@@ -17,12 +19,18 @@ export default async function Calendar({
   ];
   const base = `FROM awards a JOIN companies c ON c.id=a.recipient_company_id WHERE NOT a.is_demo AND NOT a.is_benchmark AND NOT c.is_demo AND NOT c.is_benchmark AND ($1='' OR c.slug=$1) AND strpos(lower(c.canonical_name),lower($2))>0`;
   const [totals] = await query(
-    `SELECT count(*) n,count(a.end_date) dated ${base}`,
-    args,
+    `SELECT count(*) n,count(a.end_date) dated,count(*) FILTER(WHERE a.end_date BETWEEN current_date AND current_date+$3::int) matches ${base}`,
+    [...args, period],
+  );
+  const pageSize = 50,
+    total = Number(totals.matches);
+  const page = Math.max(
+    1,
+    Math.min(Math.ceil(total / pageSize), Number.parseInt(raw.page, 10) || 1),
   );
   const rows = await query(
-    `SELECT c.slug,c.canonical_name,a.id,a.piid,a.awarding_agency,a.end_date::text,count(*) OVER() matches ${base} AND a.end_date BETWEEN current_date AND current_date+$3::int ORDER BY a.end_date,a.id LIMIT 200`,
-    [...args, period],
+    `SELECT c.slug,c.canonical_name,a.id,a.piid,a.awarding_agency,a.end_date::text ${base} AND a.end_date BETWEEN current_date AND current_date+$3::int ORDER BY a.end_date,a.id LIMIT $4 OFFSET $5`,
+    [...args, period, pageSize, (page - 1) * pageSize],
   );
   return (
     <section className="fd-section fd-calendar">
@@ -51,7 +59,7 @@ export default async function Calendar({
         <Print />
       </form>
       <p>
-        {Number(rows[0]?.matches || 0).toLocaleString("en-US")} ending ·{" "}
+        {total.toLocaleString("en-US")} ending ·{" "}
         {Number(totals.dated).toLocaleString("en-US")} of{" "}
         {Number(totals.n).toLocaleString("en-US")} matching awards have end
         dates. Coverage is partial.
@@ -94,9 +102,13 @@ export default async function Calendar({
           </table>
         </div>
       )}
-      {Number(rows[0]?.matches) > 200 && (
-        <p>Showing the first 200. Narrow the company or date range.</p>
-      )}
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        params={raw}
+        basePath="/expirations"
+      />
     </section>
   );
 }

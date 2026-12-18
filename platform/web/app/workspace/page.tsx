@@ -1,3 +1,4 @@
+import {MarketAlerts} from "@/components/MarketAlerts";
 import {SavedGroups} from "@/components/DeskTools";
 
 import {Recent} from "@/components/DeskTools";
@@ -63,5 +64,5 @@ export default async function WorkspacePage({searchParams}:{searchParams:Promise
    }
    hasDatabase=true;
  }catch{hasDatabase=false;}
- return <><SavedGroups/><Recent/>{owner&&viewer?<><Preferences state={prefs?.state||""} industry={prefs?.industry||""} industries={options} frequency={prefs?.frequency||"none"} enabled={can(viewer.plan,"company_watches")&&digestAvailable()}/>{can(viewer.plan,"company_watches")?<PortfolioFeed owner={owner} since={prefs?.last_visit} limit={5}/>:null}</>:null}<ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/><div className="fq-recent-grid"><RecentBusinessEvidence kind="expansion" values={values} limit={3}/><RecentBusinessEvidence kind="contraction" values={values} limit={3}/></div><Suspense fallback={<p className="fq-freshness-note">Loading recent official federal awards…</p>}><OfficialContractsExplorer compact/></Suspense></>;
+ return <><SavedGroups/><Recent/>{owner&&viewer?<><Preferences state={prefs?.state||""} industry={prefs?.industry||""} industries={options} frequency={prefs?.frequency||"none"} enabled={can(viewer.plan,"company_watches")&&digestAvailable()}/>{prefs?.state||prefs?.industry?<MarketAlerts owner={owner} limit={4}/>:null}{can(viewer.plan,"company_watches")?<PortfolioFeed owner={owner} since={prefs?.last_visit} limit={5}/>:null}</>:null}<ResearchHome values={values} signals={signals} hasDatabase={hasDatabase} totals={totals} freshness={freshness}/><div className="fq-recent-grid"><RecentBusinessEvidence kind="expansion" values={values} limit={3}/><RecentBusinessEvidence kind="contraction" values={values} limit={3}/></div><Suspense fallback={<p className="fq-freshness-note">Loading recent official federal awards…</p>}><OfficialContractsExplorer compact/></Suspense></>;
 }

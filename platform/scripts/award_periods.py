@@ -2,6 +2,7 @@
 from datetime import date
 from time import sleep
 from urllib.parse import quote
+import json
 import requests
 
 def period(record,key):
@@ -32,7 +33,7 @@ def collect(keys):
             except (requests.RequestException,ValueError):
                 continue
 
-def refresh(connection,limit=50):
+def refresh(connection,limit=1500):
     rows=connection.execute("""SELECT a.generated_award_id AS key FROM awards a
        LEFT JOIN fq_period_checks p ON p.award_id=a.id
        WHERE NOT a.is_demo AND NOT a.is_benchmark AND a.award_date<=current_date
@@ -42,14 +43,51 @@ def refresh(connection,limit=50):
          PARTITION BY CASE WHEN a.end_date IS NOT NULL THEN 'recheck'
            WHEN a.award_date>=current_date-interval '30 days' THEN 'recent' ELSE 'backfill' END
          ORDER BY CASE WHEN a.end_date IS NOT NULL THEN abs(a.end_date-current_date) END,
-           md5(a.id::text||current_date::text)),a.id LIMIT %s""",(limit,)).fetchall()
+           random()),a.id LIMIT %s""",(limit,)).fetchall()
     connection.commit()
-    updated=0
-    for item in collect([row["key"] if isinstance(row,dict) else row[0] for row in rows]):
-        connection.execute("""WITH changed AS (UPDATE awards SET start_date=COALESCE(start_date,%s::date),
-          end_date=%s::date WHERE generated_award_id=%s AND NOT is_demo AND NOT is_benchmark RETURNING id)
-          INSERT INTO fq_period_checks(award_id) SELECT id FROM changed
-          ON CONFLICT (award_id) DO UPDATE SET checked_at=now()""",(item['start'],item['end'],item['id']))
-        connection.commit()
-        updated+=1
-    print("Official contract periods refreshed:",updated)
+    keys = [row["key"] if isinstance(row, dict) else row[0] for row in rows]
+    items = list(bulk_collect(keys))
+    if not items:
+        print("No matching official contract periods returned for", len(keys), "candidates")
+        return
+    result = connection.execute("""WITH confirmed AS (
+        SELECT * FROM jsonb_to_recordset(%s::jsonb) AS x(id text,"start" date,"end" date)
+    ), changed AS (
+        UPDATE awards a SET start_date=COALESCE(a.start_date,x."start"),end_date=x."end"
+        FROM confirmed x WHERE a.generated_award_id=x.id AND NOT a.is_demo AND NOT a.is_benchmark
+        AND x."end">=COALESCE(a.start_date,x."start") RETURNING a.id
+    ) INSERT INTO fq_period_checks(award_id) SELECT id FROM changed
+      ON CONFLICT (award_id) DO UPDATE SET checked_at=now()""", (json.dumps(items),))
+    connection.commit()
+    print("Official contract periods refreshed", result.rowcount, "of", len(keys))
+
+
+def bulk_collect(keys, batch=75):
+    """Match only complete generated IDs, since PIIDs alone are not unique."""
+    with requests.Session() as session:
+        session.headers["User-Agent"] = "FirmQuarry research support@firmquarry.com"
+        for index in range(0, len(keys), batch):
+            requested = set(keys[index:index+batch])
+            ids = sorted({key.split("_")[2] for key in requested})
+            sleep(.6)
+            try:
+                response = session.post(
+                    "https://api.usaspending.gov/api/v2/search/spending_by_award/",
+                    json={"filters": {"award_type_codes": list("ABCD"), "award_ids": ids},
+                          "fields": ["Award ID", "Start Date", "End Date"], "limit": 100,
+                          "page": 1, "sort": "End Date", "order": "desc"}, timeout=35)
+                if response.status_code in (403, 429):
+                    break
+                response.raise_for_status()
+                for row in response.json()["results"]:
+                    key = row.get("generated_internal_id")
+                    if key not in requested:
+                        continue
+                    item = period({"generated_unique_award_id": key, "category": "contract",
+                                   "period_of_performance": {"start_date": row.get("Start Date"),
+                                                             "end_date": row.get("End Date")}}, key)
+                    if item:
+                        requested.remove(key)
+                        yield item
+            except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError):
+                continue
