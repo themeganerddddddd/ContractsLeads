@@ -220,3 +220,123 @@ def test_recent_sample_does_not_advance_historical_checkpoint():
     assert result["status"] == "success"
     assert repository.runs[-1]["source"] == "usaspending_recovery_sample"
     assert repository.checkpoint == datetime(2026,10,10,tzinfo=timezone.utc)
+
+
+class RecoveryRepository(MemoryRepository):
+    def __init__(self):
+        super().__init__()
+        self.progress = {}
+
+    def recovery_progress(self, start, end):
+        return self.progress.copy()
+
+    def save_recovery_progress(self, run_id, progress):
+        self.progress = progress.copy()
+
+
+def recovery_rows(count=5):
+    return [
+        {**RAW, "internal_id": f"recovery-{index}", "generated_internal_id": f"recovery-award-{index}",
+         "Award ID": f"RECOVERY-{index}"}
+        for index in range(count)
+    ]
+
+
+def test_recovery_resumes_verified_prefix_without_marking_incomplete_day_success():
+    repository = RecoveryRepository()
+    client = FakeClient(recovery_rows())
+    service = IngestionService(repository, client, batch_size=2)
+    day = date(2026, 10, 11)
+
+    first = service.recover_day(day, max_records=2, max_seconds=100)
+    second = service.recover_day(day, max_records=2, max_seconds=100)
+    final = service.recover_day(day, max_records=2, max_seconds=100)
+
+    assert [first["status"], second["status"], final["status"]] == ["partial", "partial", "success"]
+    assert [first["received"], second["received"], final["received"]] == [2, 2, 1]
+    assert first["metadata"]["bounded_recovery"] is True
+    assert repository.progress["offset"] == 5
+    assert len(repository.transactions) == 5
+    assert [run["status"] for run in repository.runs] == ["partial", "partial", "success"]
+    assert all(run["source"] == "usaspending" for run in repository.runs)
+
+
+def test_recovery_restarts_when_source_prefix_changes():
+    repository = RecoveryRepository()
+    rows = recovery_rows()
+    client = FakeClient(rows)
+    service = IngestionService(repository, client, batch_size=2)
+    day = date(2026, 10, 11)
+
+    service.recover_day(day, max_records=2, max_seconds=100)
+    client.rows = [rows[2], *rows[:2], *rows[3:]]
+    result = service.recover_day(day, max_records=10, max_seconds=100)
+    assert result["status"] == "success"
+    assert result["received"] == 5
+    assert len(repository.transactions) == 5
+
+
+def test_recovery_keeps_committed_prefix_on_upstream_error():
+    import pytest
+    rows = recovery_rows()
+
+    class InterruptedClient:
+        def iter_transactions(self, start, end, date_type):
+            yield from rows[:3]
+            raise RuntimeError("upstream failed")
+
+    repository = RecoveryRepository()
+    service = IngestionService(repository, InterruptedClient(), batch_size=2)
+    day = date(2026, 10, 11)
+    with pytest.raises(RuntimeError, match="upstream failed"):
+        service.recover_day(day, max_records=10, max_seconds=100)
+    assert repository.progress["offset"] == 2
+    assert repository.runs[-1]["status"] == "failed"
+    result = IngestionService(repository, FakeClient(rows), batch_size=2).recover_day(
+        day, max_records=10, max_seconds=100
+    )
+    assert result["status"] == "success"
+    assert result["received"] == 3
+
+
+def test_recovery_never_advances_past_failed_row():
+    class FailedRowRepository(RecoveryRepository):
+        def ingest(self, record):
+            if record["award"]["piid"] == "RECOVERY-2":
+                raise ValueError("write failed")
+            return super().ingest(record)
+
+    repository = FailedRowRepository()
+    result = IngestionService(repository, FakeClient(recovery_rows()), batch_size=2).recover_day(
+        date(2026, 10, 11), max_records=10, max_seconds=100
+    )
+    assert result["status"] == "partial"
+    assert result["failed"] == 1
+    assert repository.progress["offset"] == 2
+    assert not result["metadata"].get("bounded_recovery")
+
+
+def test_recovery_respects_soft_time_limit(monkeypatch):
+    from ingestion import service as module
+
+    ticks = iter([0, 3, 5])
+    monkeypatch.setattr(module.clock, "monotonic", lambda: next(ticks))
+    repository = RecoveryRepository()
+    result = IngestionService(repository, FakeClient(recovery_rows()), batch_size=5).recover_day(
+        date(2026, 10, 11), max_records=10, max_seconds=2
+    )
+    assert result["status"] == "partial"
+    assert result["received"] == 1
+    assert repository.progress["offset"] == 1
+
+
+def test_bounded_international_cli_only_accepts_an_intentional_clean_cutoff():
+    from ingestion.__main__ import successful_bounded_sync
+    clean = {"status": "partial", "bounded_limit": 100, "received": 100, "failed": 0}
+    assert successful_bounded_sync(clean, 100)
+    assert not successful_bounded_sync(clean, None)
+    assert not successful_bounded_sync({**clean, "failed": 1}, 100)
+    assert not successful_bounded_sync({**clean, "received": 99}, 100)
+    assert not successful_bounded_sync({**clean, "status": "controlled_stop"}, 100)
+    assert not successful_bounded_sync({**clean, "capacity": {"decision": "stop"}}, 100)
+    assert not successful_bounded_sync({**clean, "status": "failed"}, 100)

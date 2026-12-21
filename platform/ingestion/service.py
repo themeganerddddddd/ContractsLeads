@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import time as clock
@@ -157,6 +158,101 @@ class IngestionService:
         if end < start:
             raise ValueError("end date must be on or after start date")
         return self._run(start, end, "last_modified_date", "usaspending", max_records=max_records)
+
+    def recover_day(self, day: date, *, max_records: int, max_seconds: int) -> dict:
+        """Recover bounded slices without moving the complete-day checkpoint prematurely.
+
+        Re-read and hash the saved prefix: offset-only paging can skip transactions
+        when USAspending changes rows or ordering. A changed or shortened prefix
+        restarts the day rather than silently advancing past unverified records.
+        """
+        if max_records <= 0 or max_seconds <= 0:
+            raise ValueError("Recovery bounds must be positive")
+        started = clock.monotonic()
+        start_at = datetime.combine(day, time.min, tzinfo=timezone.utc)
+        end_at = datetime.combine(day, time.max, tzinfo=timezone.utc)
+        previous = self.repository.recovery_progress(start_at, end_at)
+        run_id = self.repository.start_run("usaspending", start_at, end_at)
+        stats = {
+            "requested": 0, "received": 0, "inserted": 0, "updated": 0, "skipped": 0, "failed": 0,
+            "companies_created": 0, "awards_created": 0, "transactions_created": 0, "batches_committed": 0,
+            "metadata": {"recovery_progress": previous},
+        }
+        errors: list[str] = []
+        batch: list[dict] = []
+        digest = hashlib.sha256()
+        offset = 0
+
+        def add_to_prefix(raw: dict) -> None:
+            nonlocal offset
+            digest.update(json.dumps(raw, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode() + b"\n")
+            offset += 1
+
+        def save_progress() -> None:
+            progress = {"version": 1, "offset": offset, "sha256": digest.hexdigest()}
+            self.repository.save_recovery_progress(run_id, progress)
+            stats["metadata"]["recovery_progress"] = progress
+
+        def finish(status: str, error: str | None = None) -> dict:
+            stats["duration_ms"] = round((clock.monotonic() - started) * 1000)
+            self.repository.finish_run(run_id, "partial" if status == "controlled_stop" else status, stats, error)
+            _log("recovery_completed", run_id=run_id, status=status, day=day, **stats)
+            return {**stats, "status": status, "day": day.isoformat()}
+
+        def flush() -> None:
+            self._write_batch(batch, stats, errors)
+            batch.clear()
+            if not stats["failed"]:
+                save_progress()
+                _log("recovery_progress", day=day, committed_prefix=offset, received=stats["received"])
+
+        try:
+            records = iter(self.client.iter_transactions(day, day, date_type="last_modified_date"))
+            target = previous.get("offset", 0) if previous.get("version") == 1 else 0
+            if target:
+                for _ in range(target):
+                    raw = next(records, None)
+                    if raw is None:
+                        break
+                    add_to_prefix(raw)
+                if offset != target or digest.hexdigest() != previous.get("sha256"):
+                    _log("recovery_prefix_changed", day=day, old_offset=target)
+                    # No skipped records are trusted when the source changed.
+                    records = iter(self.client.iter_transactions(day, day, date_type="last_modified_date"))
+                    digest = hashlib.sha256()
+                    offset = 0
+            save_progress()
+            bounded = False
+            for raw in records:
+                if stats["received"] >= max_records or (
+                    stats["received"] > 0 and clock.monotonic() - started >= max_seconds
+                ):
+                    bounded = True
+                    break
+                stats["requested"] += 1
+                stats["received"] += 1
+                try:
+                    batch.append(normalize_transaction(raw, end_at, self.classifier))
+                except Exception as exc:
+                    stats["failed"] += 1
+                    errors.append(f"{type(exc).__name__}: {exc}")
+                    break
+                add_to_prefix(raw)
+                if len(batch) >= self.batch_size:
+                    flush()
+                    if stats["failed"]:
+                        break
+            if batch:
+                flush()
+            if bounded:
+                stats["metadata"]["bounded_recovery"] = True
+            return finish("partial" if bounded or stats["failed"] else "success", "\n".join(errors) or None)
+        except CapacityStop as exc:
+            stats["metadata"]["controlled_stop"] = exc.report
+            return finish("controlled_stop", str(exc))
+        except Exception as exc:
+            finish("failed", f"{type(exc).__name__}: {exc}")
+            raise
 
     def recovery_sample(self, day: date, max_records: int = 100) -> dict:
         """Import a small recent sample without advancing the complete-sync checkpoint."""

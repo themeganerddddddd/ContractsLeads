@@ -44,6 +44,26 @@ class PostgresRepository(GlobalProcurementRepositoryMixin):
         ).fetchone()
         return row["end_checkpoint"] if row else None
 
+    def recovery_progress(self, start_checkpoint: datetime, end_checkpoint: datetime) -> dict:
+        """Only resume the exact recovery window, including interrupted runs."""
+        row = self._ensure_connection().execute(
+            """SELECT metadata->'recovery_progress' AS progress FROM ingestion_runs
+               WHERE source='usaspending' AND start_checkpoint=%s AND end_checkpoint=%s
+                 AND metadata ? 'recovery_progress'
+               ORDER BY started_at DESC LIMIT 1""",
+            (start_checkpoint, end_checkpoint),
+        ).fetchone()
+        return row["progress"] if row else {}
+
+    def save_recovery_progress(self, run_id: str, progress: dict) -> None:
+        """Persist a cursor only after its records have been committed."""
+        self._ensure_connection().execute(
+            """UPDATE ingestion_runs SET metadata=jsonb_set(metadata,'{recovery_progress}',%s::jsonb)
+               WHERE id=%s""",
+            (json.dumps(progress), run_id),
+        )
+        self.connection.commit()
+
     def start_run(self, source: str, start_checkpoint: datetime, end_checkpoint: datetime) -> str:
         self._ensure_connection()
         row = self.connection.execute(

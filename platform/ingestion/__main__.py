@@ -19,6 +19,21 @@ from .uk import FindATenderAdapter, UKBackfillService, UKSyncService
 from operations.capacity import CapacityGuard
 
 
+def successful_bounded_sync(result: dict, limit: int | None) -> bool:
+    """An intentional, error-free sample is operationally successful, not complete coverage."""
+    return (
+        result.get("status") == "success"
+        or (
+            result.get("status") == "partial"
+            and limit is not None and limit > 0
+            and result.get("bounded_limit") == limit
+            and result.get("received") == limit
+            and result.get("failed") == 0
+            and not result.get("capacity")
+        )
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Nationwide USAspending transaction importer")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -149,6 +164,8 @@ def main() -> int:
             paths = GoldenMarketValidator.write(report, args.output_dir)
             result = {"status": "success", "reports": [str(path) for path in paths]}
         print(json.dumps(result, indent=2, default=str))
+        if args.command in ("uk-sync", "eu-sync"):
+            return 0 if successful_bounded_sync(result, args.limit) else 2
         return 0 if result["status"] == "success" else 2
     except Exception as exc:
         print(f"Fatal ingestion failure: {type(exc).__name__}: {exc}", file=sys.stderr)

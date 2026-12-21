@@ -43,7 +43,7 @@ def parse_index(body):
 def main():
     with psycopg.connect(Settings.from_env().database_url,row_factory=dict_row) as conn,requests.Session() as session:
         conn.execute("""INSERT INTO data_sources(source_system,name,country_code,official_url,source_market,update_frequency)
-          VALUES (%s,'SEC EDGAR public filing index','US','https://www.sec.gov/search-filings','US_SEC','daily')
+          VALUES (%s,'SEC EDGAR public filing index','US','https://www.sec.gov/search-filings','US_SEC_INDEX','daily')
           ON CONFLICT(source_system) DO NOTHING""",(SOURCE,))
         conn.commit()
         guard=CapacityGuard(conn)

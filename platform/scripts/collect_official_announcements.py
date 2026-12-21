@@ -80,7 +80,7 @@ def main():
     failed = 0
     with psycopg.connect(Settings.from_env().database_url,row_factory=dict_row) as conn:
         conn.execute("""INSERT INTO data_sources(source_system,name,country_code,official_url,source_market,update_frequency)
-          VALUES (%s,'Official procurement announcement index','US','https://www.war.gov/news/contracts/','US_FEDERAL','six-hourly')
+          VALUES (%s,'Official procurement announcement index','US','https://www.war.gov/news/contracts/','US_FEDERAL_NEWS','six-hourly')
           ON CONFLICT(source_system) DO NOTHING""",(SOURCE,))
         conn.commit()
         for source in SOURCES:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from datetime import date, datetime, timedelta, timezone
 
 from ingestion.config import Settings
@@ -26,7 +27,10 @@ def next_catchup_day(checkpoint: datetime | None, yesterday: date) -> date | Non
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("preflight", "sample", "catchup"))
+    parser.add_argument("--max-seconds", type=int, default=720)
+    parser.add_argument("--max-records", type=int, default=2500)
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     settings = Settings.from_env()
     repo = PostgresRepository(settings.database_url)
     try:
@@ -60,9 +64,14 @@ def main() -> int:
         if day is None:
             print("No contiguous completed day to process (or an explicit bootstrap is required).")
             return 0 if checkpoint is not None else 2
-        result = service.sync_window(day, day)
+        result = service.recover_day(day, max_records=args.max_records, max_seconds=args.max_seconds)
         print(json.dumps(result, default=str))
-        return 0 if result["status"] == "success" else 2
+        # A clean bounded slice is a healthy run, but its DB checkpoint stays partial.
+        return 0 if (
+            result["status"] == "success"
+            or (result["status"] == "partial" and not result["failed"]
+                and result["metadata"].get("bounded_recovery") is True)
+        ) else 2
     finally:
         repo.close()
 

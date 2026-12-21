@@ -130,8 +130,8 @@ jobs:
         run: |
           python -m scripts.recover_daily_data preflight
           python -m ingestion eu-sync --limit 100
-      - name: Recover one contiguous historical day
+      - name: Resume bounded contiguous historical recovery
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         working-directory: platform
         timeout-minutes: 25
-        run: python -m scripts.recover_daily_data catchup
+        run: python -m scripts.recover_daily_data catchup --max-seconds 720 --max-records 2500
