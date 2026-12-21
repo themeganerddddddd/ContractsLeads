@@ -57,3 +57,22 @@ def test_sec_index_transient_error_retries_but_access_denial_does_not(monkeypatc
     session = Mock()
     session.get.return_value = response(404)
     assert sec.fetch_index(session, date(2026, 12, 18)) is None
+
+
+def test_sec_daily_master_index_real_header_and_compact_dates():
+    body = (
+        "Description: Daily Index of EDGAR Dissemination Feed\n"
+        "Last Data Received: Dec 18, 2026\n\n"
+        "CIK|Company Name|Form Type|Date Filed|File Name\n"
+        "------------------------------------------\n"
+        "123|Example Issuer|8-K|20261218|edgar/data/123/0000000123-26-000001.txt\n"
+        "456|Example Issuer Two|424B2|20261218|edgar/data/456/0000000456-26-000001.txt\n"
+    )
+    result = parse_index(body)
+    assert len(result) == 1
+    assert result[0]["filed"] == "2026-12-18"
+    assert result[0]["source_url"].endswith("edgar/data/123/0000000123-26-000001.txt")
+    with pytest.raises(ValueError, match="no filing rows"):
+        parse_index("CIK|Company Name|Form Type|Date Filed|File Name\n------\n")
+    with pytest.raises(ValueError, match="invalid filing date"):
+        parse_index(body.replace("20261218", "20261318"))

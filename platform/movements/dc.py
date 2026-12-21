@@ -12,6 +12,8 @@ from .models import payload_hash, stable_hash
 
 LAYER_URL = "https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/DCRA/FeatureServer/1"
 QUERY_URL = f"{LAYER_URL}/query"
+# Both official routes expose the same Last 30 Days table and object IDs.
+MAP_QUERY_URL = f"{LAYER_URL.replace('FeatureServer', 'MapServer')}/query"
 DATASET_PAGE = "https://opendata.dc.gov/datasets/a9ac9f8d9d1546e8bd6610b48cb29810"
 
 # Deliberate allowlist: owner, registered-agent, billing, and parcel-owner fields
@@ -94,6 +96,10 @@ def is_public_operating_premise(attributes: dict[str, Any]) -> bool:
     return bool(_text(attributes.get("PREMISEADDRESS")))
 
 
+class TemporaryLicenseSourceError(ValueError):
+    """ArcGIS returned a transient backend error envelope."""
+
+
 class DcBasicBusinessLicenseAdapter:
     source_system = "dc_basic_business_licenses"
 
@@ -132,12 +138,24 @@ class DcBasicBusinessLicenseAdapter:
             offset += len(features)
 
     def _query_page(self, params: dict) -> dict:
+        # Use the official equivalent table only after temporary backend failures.
+        # Do not retry against another route on denied access or schema errors.
+        try:
+            return self._request_page(QUERY_URL, params)
+        except (TemporaryLicenseSourceError, requests.Timeout, requests.ConnectionError):
+            return self._request_page(MAP_QUERY_URL, params)
+        except requests.HTTPError as exc:
+            if exc.response is None or exc.response.status_code not in (500, 502, 503, 504):
+                raise
+            return self._request_page(MAP_QUERY_URL, params)
+
+    def _request_page(self, query_url: str, params: dict) -> dict:
         # ArcGIS can return a temporary backend error in an HTTP 200 JSON
         # envelope. Retry the exact same page, never skip it or change filters.
         for attempt in range(3):
             try:
                 response = self.session.get(
-                    QUERY_URL, params=params, timeout=(5, 20),
+                    query_url, params=params, timeout=(5, 20),
                     headers={"User-Agent": "FirmQuarry/1.0 (+https://www.firmquarry.com/)"},
                 )
                 response.raise_for_status()
@@ -155,8 +173,10 @@ class DcBasicBusinessLicenseAdapter:
                     return payload
                 message = error.get("message", "unknown error")
                 transient = error.get("code") in (500, 502, 503, 504) or message == "Unable to complete operation."
-                if not transient or attempt == 2:
+                if not transient:
                     raise ValueError(f"DC license API error: {message}")
+                if attempt == 2:
+                    raise TemporaryLicenseSourceError(f"DC license API error: {message}")
             sleep(2 ** (attempt + 1))
         raise RuntimeError("DC license API retries exhausted")
 

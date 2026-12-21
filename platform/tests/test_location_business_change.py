@@ -317,4 +317,36 @@ def test_dc_license_repeated_backend_failure_is_not_marked_empty(monkeypatch):
     monkeypatch.setattr(dc, "sleep", lambda _: None)
     with pytest.raises(ValueError, match="DC license API error"):
         list(DcBasicBusinessLicenseAdapter(session).fetch(limit=1))
-    assert session.get.call_count == 3
+    assert session.get.call_count == 6
+
+
+def test_dc_license_uses_equivalent_official_map_service_on_temporary_failure(monkeypatch):
+    from movements import dc
+    from unittest.mock import Mock
+    session = Mock()
+    failed = Mock()
+    failed.json.return_value = {"error": {"code": 400, "message": "Unable to complete operation."}}
+    success = Mock()
+    success.json.return_value = {"features": [{"attributes": {"CUSTOMERNUMBER": "123", "OBJECTID": 1}}]}
+    session.get.side_effect = [failed, failed, failed, success]
+    monkeypatch.setattr(dc, "sleep", lambda _: None)
+    rows = list(DcBasicBusinessLicenseAdapter(session).fetch(limit=1))
+    assert len(rows) == 1
+    calls = session.get.call_args_list
+    assert [c.args[0] for c in calls] == [dc.QUERY_URL]*3 + [dc.MAP_QUERY_URL]
+    assert all(c.kwargs["params"] == calls[0].kwargs["params"] for c in calls)
+
+
+def test_dc_license_never_uses_fallback_on_access_denial(monkeypatch):
+    from movements import dc
+    from unittest.mock import Mock
+    import requests
+    import pytest
+    session = Mock()
+    response = requests.Response()
+    response.status_code = 403
+    session.get.return_value = response
+    monkeypatch.setattr(dc, "sleep", lambda _: None)
+    with pytest.raises(requests.HTTPError):
+        list(DcBasicBusinessLicenseAdapter(session).fetch(limit=1))
+    assert session.get.call_count == 1

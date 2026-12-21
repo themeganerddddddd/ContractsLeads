@@ -23,21 +23,42 @@ def index_url(day):
     return BASE+f"edgar/daily-index/{day.year}/QTR{(day.month-1)//3+1}/master.{day:%Y%m%d}.idx"
 
 def parse_index(body):
-    if "CIK|Company Name|Form Type|Date Filed|Filename" not in body:
+    """Accept the two published SEC master-index header/date variants."""
+    lines=body.splitlines()
+    # Daily and quarterly SEC indexes use File Name / Filename respectively.
+    # Normalize individual header cells, not the contents of filing records.
+    expected=["cik","companyname","formtype","datefiled","filename"]
+    header=next((i for i,line in enumerate(lines)
+                 if [re.sub(r"\s+","",cell).casefold()
+                     for cell in line.strip().lstrip("\ufeff").split("|")]==expected),None)
+    if header is None:
         raise ValueError("SEC index format not recognized")
     rows=[]
-    for line in body.splitlines():
+    data_rows=0
+    for line in lines[header+1:]:
+        if not line.strip() or set(line.strip())=={"-"}:
+            continue
         parts=line.split("|")
-        if len(parts)!=5: continue
-        cik,name,form,day,file=parts
-        if form not in FORMS or not cik.isdigit() or not name.strip(): continue
-        if not re.fullmatch(r"edgar/data/[0-9]+/[0-9-]+\.txt",file): continue
-        try: filed=date.fromisoformat(day)
-        except ValueError: continue
+        if len(parts)!=5:
+            raise ValueError("SEC index contains a malformed filing row")
+        cik,name,form,day,file=(part.strip() for part in parts)
+        if not cik.isdigit() or not name or not form:
+            raise ValueError("SEC index contains an invalid filing identity")
+        data_rows+=1
+        if form not in FORMS: continue
+        if not re.fullmatch(r"edgar/data/[0-9]+/[0-9-]+\.txt",file):
+            raise ValueError("SEC index contains an invalid filing path")
+        try:
+            if re.fullmatch(r"\d{8}",day):
+                day=f"{day[:4]}-{day[4:6]}-{day[6:]}"
+            filed=date.fromisoformat(day)
+        except ValueError as exc:
+            raise ValueError("SEC index contains an invalid filing date") from exc
         if filed>date.today(): continue
         accession=file.rsplit("/",1)[-1].removesuffix(".txt")
-        # Index entry itself is the original SEC filing record.
-        rows.append({"id":accession,"cik":cik.zfill(10),"name":name.strip()[:250],"form":form,"filed":filed.isoformat(),"source_url":BASE+quote(file,safe="/")})
+        rows.append({"id":accession,"cik":cik.zfill(10),"name":name[:250],"form":form,"filed":filed.isoformat(),"source_url":BASE+quote(file,safe="/")})
+    if not data_rows:
+        raise ValueError("SEC index contains no filing rows")
     return rows
 
 def fetch_index(session, day):

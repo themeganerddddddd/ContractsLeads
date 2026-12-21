@@ -1,0 +1,50 @@
+name: FirmQuarry SEC and DC source refresh
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/platform-public-source-refresh.yml"
+      - "platform/scripts/collect_sec_disclosures.py"
+      - "platform/movements/dc.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+# Serialize with the regular recovery job to avoid duplicate ingestion.
+concurrency:
+  group: production-procurement-ingestion
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLATFORM_DATABASE_DIRECT_URL: ${{ secrets.PLATFORM_DATABASE_DIRECT_URL }}
+      DATABASE_CAPACITY_BYTES: ${{ vars.FIRMQUARRY_DATABASE_CAPACITY_BYTES || '50000000000' }}
+      DATABASE_CAPACITY_WARNING_FRACTION: "0.60"
+      DATABASE_CAPACITY_STOP_FRACTION: "0.72"
+      DATABASE_CAPACITY_CRITICAL_FRACTION: "0.90"
+      ALERT_EMAIL_ENABLED: "false"
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r platform/requirements.txt
+      - name: Verify existing storage headroom
+        id: preflight
+        working-directory: platform
+        run: python -m scripts.recover_daily_data preflight
+      - name: Import official SEC master indexes
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 12
+        working-directory: platform
+        run: python -m scripts.collect_sec_disclosures
+      - name: Import DC business licenses
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 6
+        working-directory: platform
+        run: |
+          python -m scripts.recover_daily_data preflight
+          python -m movements license-sync --source dc-basic-business-licenses --limit 50
