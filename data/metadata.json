@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-21T00:26:21Z",
+  "last_updated": "2026-12-21T20:16:14Z",
   "sources_checked": [
     "War.gov",
     "USAspending",
@@ -47,7 +47,7 @@
       "moco_matches": 174
     },
     "nasa": {
-      "records_retrieved": 1,
+      "records_retrieved": 0,
       "moco_matches": 0
     },
     "diu": {
