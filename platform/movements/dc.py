@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from time import sleep
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
@@ -107,24 +108,16 @@ class DcBasicBusinessLicenseAdapter:
             remaining = page_size if limit is None else min(page_size, limit - yielded)
             if remaining <= 0:
                 break
-            response = self.session.get(
-                QUERY_URL,
-                params={
-                    "where": "1=1",
-                    "outFields": ",".join(SAFE_FIELDS),
-                    "returnGeometry": "false",
-                    "orderByFields": "OBJECTID ASC",
-                    "resultRecordCount": remaining,
-                    "resultOffset": offset,
-                    "f": "json",
-                },
-                timeout=30,
-                headers={"User-Agent": "FederalLedger/1.0 (+https://federal-ledger-west-tech.vercel.app/)"},
-            )
-            response.raise_for_status()
-            payload = response.json()
-            if payload.get("error"):
-                raise ValueError(f"DC license API error: {payload['error'].get('message', 'unknown error')}")
+            params = {
+                "where": "1=1",
+                "outFields": ",".join(SAFE_FIELDS),
+                "returnGeometry": "false",
+                "orderByFields": "OBJECTID ASC",
+                "resultRecordCount": remaining,
+                "resultOffset": offset,
+                "f": "json",
+            }
+            payload = self._query_page(params)
             features = payload.get("features")
             if not isinstance(features, list):
                 raise ValueError("DC license API returned a non-list features value")
@@ -137,6 +130,35 @@ class DcBasicBusinessLicenseAdapter:
             if len(features) < remaining or (limit is not None and yielded >= limit):
                 break
             offset += len(features)
+
+    def _query_page(self, params: dict) -> dict:
+        # ArcGIS can return a temporary backend error in an HTTP 200 JSON
+        # envelope. Retry the exact same page, never skip it or change filters.
+        for attempt in range(3):
+            try:
+                response = self.session.get(
+                    QUERY_URL, params=params, timeout=(5, 20),
+                    headers={"User-Agent": "FirmQuarry/1.0 (+https://www.firmquarry.com/)"},
+                )
+                response.raise_for_status()
+            except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as exc:
+                if isinstance(exc, requests.HTTPError) and (
+                    exc.response is None or exc.response.status_code not in (500, 502, 503, 504)
+                ):
+                    raise
+                if attempt == 2:
+                    raise
+            else:
+                payload = response.json()
+                error = payload.get("error")
+                if not error:
+                    return payload
+                message = error.get("message", "unknown error")
+                transient = error.get("code") in (500, 502, 503, 504) or message == "Unable to complete operation."
+                if not transient or attempt == 2:
+                    raise ValueError(f"DC license API error: {message}")
+            sleep(2 ** (attempt + 1))
+        raise RuntimeError("DC license API retries exhausted")
 
     def normalize(self, attributes: dict[str, Any], *, observed_at: datetime | None = None) -> dict[str, Any]:
         observed = observed_at or datetime.now(timezone.utc)

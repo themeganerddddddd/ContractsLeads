@@ -286,3 +286,35 @@ def test_location_schema_is_additive_and_preserves_privacy_history_and_indexes()
 def test_schema_entry_point_includes_location_business_change_migration():
     schema = (Path(__file__).resolve().parents[1] / "db" / "schema.sql").read_text(encoding="utf-8")
     assert "0015_location_business_change.sql" in schema
+
+
+def test_dc_license_retries_same_page_after_arcgis_backend_error(monkeypatch):
+    from movements import dc
+    from unittest.mock import Mock
+
+    session = Mock()
+    failed = Mock()
+    failed.json.return_value = {"error": {"code": 400, "message": "Unable to complete operation."}}
+    success = Mock()
+    success.json.return_value = {"features": [{"attributes": {"CUSTOMERNUMBER": "123", "OBJECTID": 1}}]}
+    session.get.side_effect = [failed, success]
+    monkeypatch.setattr(dc, "sleep", lambda _: None)
+
+    rows = list(DcBasicBusinessLicenseAdapter(session).fetch(limit=1))
+    assert len(rows) == 1
+    assert rows[0]["CUSTOMERNUMBER"] == "123"
+    assert session.get.call_count == 2
+    assert session.get.call_args_list[0] == session.get.call_args_list[1]
+
+
+def test_dc_license_repeated_backend_failure_is_not_marked_empty(monkeypatch):
+    from movements import dc
+    from unittest.mock import Mock
+    import pytest
+
+    session = Mock()
+    session.get.return_value.json.return_value = {"error": {"code": 500, "message": "Unable to complete operation."}}
+    monkeypatch.setattr(dc, "sleep", lambda _: None)
+    with pytest.raises(ValueError, match="DC license API error"):
+        list(DcBasicBusinessLicenseAdapter(session).fetch(limit=1))
+    assert session.get.call_count == 3

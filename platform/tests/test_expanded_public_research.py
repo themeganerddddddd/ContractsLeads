@@ -27,3 +27,33 @@ def test_sec_index_does_not_invent_funding():
     assert "QTR2" in index_url(date(2020,4,1))
     with pytest.raises(ValueError):
         parse_index("<html>blocked</html>")
+
+
+def test_sec_index_transient_error_retries_but_access_denial_does_not(monkeypatch):
+    from unittest.mock import Mock
+    from datetime import date
+    import requests
+    import pytest
+    from scripts import collect_sec_disclosures as sec
+
+    def response(status):
+        result = requests.Response()
+        result.status_code = status
+        result.url = sec.index_url(date(2026, 12, 18))
+        return result
+
+    monkeypatch.setattr(sec.time, "sleep", lambda _: None)
+    session = Mock()
+    session.get.side_effect = [response(503), response(200)]
+    assert sec.fetch_index(session, date(2026, 12, 18)).status_code == 200
+    assert session.get.call_count == 2
+
+    session = Mock()
+    session.get.return_value = response(403)
+    with pytest.raises(requests.HTTPError):
+        sec.fetch_index(session, date(2026, 12, 18))
+    assert session.get.call_count == 1
+
+    session = Mock()
+    session.get.return_value = response(404)
+    assert sec.fetch_index(session, date(2026, 12, 18)) is None

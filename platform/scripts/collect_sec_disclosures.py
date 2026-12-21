@@ -40,11 +40,31 @@ def parse_index(body):
         rows.append({"id":accession,"cik":cik.zfill(10),"name":name.strip()[:250],"form":form,"filed":filed.isoformat(),"source_url":BASE+quote(file,safe="/")})
     return rows
 
+def fetch_index(session, day):
+    """Retry only transient transport/backend failures, not access denials."""
+    for attempt in range(3):
+        try:
+            response = session.get(index_url(day), timeout=(5, 20))
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            return response
+        except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as exc:
+            if isinstance(exc, requests.HTTPError) and (
+                exc.response is None or exc.response.status_code not in (500, 502, 503, 504)
+            ):
+                raise
+            if attempt == 2:
+                raise
+            time.sleep(2 ** (attempt + 1))
+
+
 def main():
     with psycopg.connect(Settings.from_env().database_url,row_factory=dict_row) as conn,requests.Session() as session:
         conn.execute("""INSERT INTO data_sources(source_system,name,country_code,official_url,source_market,update_frequency)
           VALUES (%s,'SEC EDGAR public filing index','US','https://www.sec.gov/search-filings','US_SEC_INDEX','daily')
           ON CONFLICT(source_system) DO NOTHING""",(SOURCE,))
+        conn.execute("UPDATE data_sources SET last_attempt_at=now(),updated_at=now() WHERE source_system=%s",(SOURCE,))
         conn.commit()
         guard=CapacityGuard(conn)
         if guard.thresholds.capacity_bytes is None: raise RuntimeError("Explicit storage budget required")
@@ -57,26 +77,49 @@ def main():
             marker="index:"+day.isoformat()
             if conn.execute("SELECT 1 FROM source_checkpoints WHERE source_system=%s AND checkpoint_key=%s AND status='success'",(SOURCE,marker)).fetchone(): continue
             conn.commit()
-            response=session.get(index_url(day),timeout=(10,40))
-            time.sleep(1)
-            if response.status_code==404: continue
-            response.raise_for_status()
-            if len(response.content)>30_000_000: raise ValueError("SEC index exceeds download limit")
-            rows=parse_index(response.text)
-            if len(rows)>6000: raise ValueError("SEC daily index exceeds safety limit")
-            size=int(conn.execute("SELECT pg_database_size(current_database()) AS bytes").fetchone()["bytes"])
-            if size+len(rows)*4000>=guard.thresholds.capacity_bytes*guard.thresholds.critical_fraction:
-                print("SEC import stopped at operational capacity threshold")
+            try:
+                response=fetch_index(session,day)
+                time.sleep(1)
+                if response is None: continue
+                if len(response.content)>30_000_000: raise ValueError("SEC index exceeds download limit")
+                rows=parse_index(response.text)
+                if len(rows)>6000: raise ValueError("SEC daily index exceeds safety limit")
+                size=int(conn.execute("SELECT pg_database_size(current_database()) AS bytes").fetchone()["bytes"])
+                if size+len(rows)*4000>=guard.thresholds.capacity_bytes*guard.thresholds.critical_fraction:
+                    raise RuntimeError("SEC import stopped at operational capacity threshold")
+                conn.cursor().executemany("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata,records_seen,records_written)
+                  VALUES (%s,%s,'success',%s,1,1)
+                  ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET metadata=EXCLUDED.metadata,updated_at=now()
+                  WHERE source_checkpoints.metadata IS DISTINCT FROM EXCLUDED.metadata""",
+                  [(SOURCE,"filing:"+row["id"],Jsonb(row)) for row in rows])
+                conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,records_seen,records_written)
+                 VALUES (%s,%s,'success',%s,%s)
+                 ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET status='success',
+                 records_seen=EXCLUDED.records_seen,records_written=EXCLUDED.records_written,
+                 error_summary=NULL,updated_at=now()""",(SOURCE,marker,len(rows),len(rows)))
+                conn.commit()
+                collected+=len(rows);checked+=1
+            except Exception as exc:
+                # Preserve completed dates, record a real failure on the date
+                # that could not be imported, and retry it on a subsequent run.
+                conn.rollback()
+                error=type(exc).__name__
+                if isinstance(exc, requests.HTTPError) and exc.response is not None:
+                    error+=f": HTTP {exc.response.status_code}"
+                elif isinstance(exc, (ValueError, RuntimeError)):
+                    error+=f": {str(exc)[:200]}"
+                conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,error_summary)
+                  VALUES (%s,%s,'failed',%s)
+                  ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET status='failed',
+                  error_summary=EXCLUDED.error_summary,updated_at=now()
+                  WHERE source_checkpoints.status <> 'success'""",(SOURCE,marker,error))
+                conn.execute("""UPDATE data_sources SET quality_status=%s,
+                  last_success_at=CASE WHEN %s > 0 THEN now() ELSE last_success_at END,
+                  last_attempt_at=now(),updated_at=now() WHERE source_system=%s""",
+                  ("partial" if checked else "degraded",checked,SOURCE))
+                conn.commit()
+                print(json.dumps({"source":SOURCE,"index_day":day.isoformat(),"error":error,"filings_collected":collected}))
                 return 2
-            conn.cursor().executemany("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,metadata,records_seen,records_written)
-              VALUES (%s,%s,'success',%s,1,1)
-              ON CONFLICT(source_system,checkpoint_key) DO UPDATE SET metadata=EXCLUDED.metadata,updated_at=now()
-              WHERE source_checkpoints.metadata IS DISTINCT FROM EXCLUDED.metadata""",
-              [(SOURCE,"filing:"+row["id"],Jsonb(row)) for row in rows])
-            conn.execute("""INSERT INTO source_checkpoints(source_system,checkpoint_key,status,records_seen,records_written)
-             VALUES (%s,%s,'success',%s,%s) ON CONFLICT DO NOTHING""",(SOURCE,marker,len(rows),len(rows)))
-            conn.commit()
-            collected+=len(rows);checked+=1
         if checked:
             conn.execute("""UPDATE data_sources SET last_attempt_at=now(),last_success_at=now(),quality_status='healthy',updated_at=now() WHERE source_system=%s""",(SOURCE,))
             conn.commit()
