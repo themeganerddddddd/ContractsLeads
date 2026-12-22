@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-21T20:16:14Z",
+  "lastUpdated": "2026-12-22T17:59:46Z",
   "scope": "Limited Montgomery County, Maryland source snapshot",
   "companies": [
     {
@@ -131,6 +131,19 @@
   ],
   "awards": [
     {
+      "id": "moco-6033726b7d50cc26",
+      "company": "RESOLUTION MATTERS, INC.",
+      "uei": "KWKRF6F9SHL4",
+      "recipientState": "MD",
+      "recipientCounty": "Montgomery County",
+      "date": "2026-12-20",
+      "agency": "Department of Justice",
+      "description": "ALTERNATIVE DISPUTE RESOLUTION NEUTRAL SERVICES",
+      "awardId": "15JC1V27P00000133",
+      "amount": 177000.0,
+      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_15JC1V27P00000133_1501_-NONE-_-NONE-/"
+    },
+    {
       "id": "moco-fa189b308ca753b6",
       "company": "FCN, INC.",
       "uei": "JEANDJTZ8HJ3",
@@ -246,6 +259,19 @@
       "awardId": "75F40127P00002",
       "amount": 3508550.5,
       "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_75F40127P00002_7524_-NONE-_-NONE-/"
+    },
+    {
+      "id": "moco-c17e9c5c42b20640",
+      "company": "WHITAKER BROTHERS BUSINESS MACHINES, INC.",
+      "uei": "ML8DSMWSCQF8",
+      "recipientState": "MD",
+      "recipientCounty": "Montgomery County",
+      "date": "2026-12-18",
+      "agency": "General Services Administration",
+      "description": "SHREDDING MACHINE,P",
+      "awardId": "47QSSC27F2TST",
+      "amount": 3985.0,
+      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2TST_4732_47QSSC26A000H_4732/"
     },
     {
       "id": "moco-c133e44bcb7a3de0",
@@ -428,32 +454,6 @@
       "awardId": "7571TE27F80100",
       "amount": 85152.0,
       "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_7571TE27F80100_7571_NNG15SD27B_8000/"
-    },
-    {
-      "id": "moco-5f9b071cf9c72875",
-      "company": "INNOVATIVE MECHANICAL CONTRACTORS LLC",
-      "uei": "DLX5UURNGWT8",
-      "recipientState": "",
-      "recipientCounty": "",
-      "date": "2026-12-18",
-      "agency": "Department of Health and Human Services",
-      "description": "C202681 - REPLACE STEAM CONDENSATE RETURN UNIT, BUILDING 37",
-      "awardId": "75N99027F00003",
-      "amount": 245065.06,
-      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_75N99027F00003_7529_75N99026A00017_7529/"
-    },
-    {
-      "id": "moco-5e006b1165c7aef4",
-      "company": "AVIDITY SCIENCE, LLC",
-      "uei": "EJP9MV6DCML9",
-      "recipientState": "",
-      "recipientCounty": "",
-      "date": "2026-12-18",
-      "agency": "Department of Health and Human Services",
-      "description": "NICHD: SERVICE: - EXERCISE OPTION YEAR FOUR MAINTENANCE SERVICES ON AUTOMATED SECURITY ACCESS SYSTEM EQUIPMENT - SEVERABLE",
-      "awardId": "75N94023P00118",
-      "amount": 28161.58,
-      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_75N94023P00118_7529_-NONE-_-NONE-/"
     }
   ]
 }

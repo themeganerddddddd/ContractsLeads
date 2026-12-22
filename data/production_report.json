@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T20:16:14Z",
+  "generated_at": "2026-12-22T17:59:46Z",
   "contact_enrichment": {
     "companies_examined": 3073,
     "company_contacts_found": 386,
@@ -13,7 +13,7 @@
   "bootstrap": {
     "previous_archive_records": 13414,
     "required_moco_record_floor": 470,
-    "moco_company_records": 7031,
+    "moco_company_records": 7033,
     "moco_record_floor_passed": true,
     "outside_company_working_in_moco_records": 6383,
     "work_records_earliest_date": "2026-01-30",
