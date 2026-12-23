@@ -25371,6 +25371,48 @@
       "company_name": "VISIOPHARM CORPORATION",
       "company": null,
       "last_checked": null
+    },
+    "uei-lt9cxx8l19g1": {
+      "company_id": "uei-lt9cxx8l19g1",
+      "uei": "LT9CXX8L19G1",
+      "company_name": "COLORADO STATE UNIVERSITY",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-ha8kgrbjznm8": {
+      "company_id": "uei-ha8kgrbjznm8",
+      "uei": "HA8KGRBJZNM8",
+      "company_name": "NAVITAS CLINICAL RESEARCH INC",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-s8qnm5wull14": {
+      "company_id": "uei-s8qnm5wull14",
+      "uei": "S8QNM5WULL14",
+      "company_name": "ADINSTRUMENTS INC",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-cegvas54ra37": {
+      "company_id": "uei-cegvas54ra37",
+      "uei": "CEGVAS54RA37",
+      "company_name": "THERMO CRS LIMITED",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-kvrnj45kdpj1": {
+      "company_id": "uei-kvrnj45kdpj1",
+      "uei": "KVRNJ45KDPJ1",
+      "company_name": "MAXXIMUS ENVIRONMENTAL, INC",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-d48hbagaujx1": {
+      "company_id": "uei-d48hbagaujx1",
+      "uei": "D48HBAGAUJX1",
+      "company_name": "AD & RESOURCES LLC",
+      "company": null,
+      "last_checked": null
     }
   },
   "by_uei": {
@@ -28442,7 +28484,13 @@
     "WGEHQ9KXXVJ6": "uei-wgehq9kxxvj6",
     "T8JGE1LE8933": "uei-t8jge1le8933",
     "D83QGGAP88Z7": "uei-d83qggap88z7",
-    "FHN9SNTDL424": "uei-fhn9sntdl424"
+    "FHN9SNTDL424": "uei-fhn9sntdl424",
+    "LT9CXX8L19G1": "uei-lt9cxx8l19g1",
+    "HA8KGRBJZNM8": "uei-ha8kgrbjznm8",
+    "S8QNM5WULL14": "uei-s8qnm5wull14",
+    "CEGVAS54RA37": "uei-cegvas54ra37",
+    "KVRNJ45KDPJ1": "uei-kvrnj45kdpj1",
+    "D48HBAGAUJX1": "uei-d48hbagaujx1"
   },
-  "updated_at": "2026-12-22T17:59:46Z"
+  "updated_at": "2026-12-23T17:55:49Z"
 }
