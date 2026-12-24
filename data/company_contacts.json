@@ -25413,6 +25413,41 @@
       "company_name": "AD & RESOURCES LLC",
       "company": null,
       "last_checked": null
+    },
+    "uei-egazkj2agb45": {
+      "company_id": "uei-egazkj2agb45",
+      "uei": "EGAZKJ2AGB45",
+      "company_name": "PHENOMENEX, INC.",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-jv3xfa9w1kj5": {
+      "company_id": "uei-jv3xfa9w1kj5",
+      "uei": "JV3XFA9W1KJ5",
+      "company_name": "INTERMS, LLC",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-jcvxyn85e9k1": {
+      "company_id": "uei-jcvxyn85e9k1",
+      "uei": "JCVXYN85E9K1",
+      "company_name": "INTERNATIONAL HEALTH TERMINOLOGY STANDARDS DEVELOPMENT ORGANISATION",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-q83krynvs8y4": {
+      "company_id": "uei-q83krynvs8y4",
+      "uei": "Q83KRYNVS8Y4",
+      "company_name": "ENVIRONMENTAL CONSULTING SERVICES, LLC",
+      "company": null,
+      "last_checked": null
+    },
+    "uei-ntb2tn8bz895": {
+      "company_id": "uei-ntb2tn8bz895",
+      "uei": "NTB2TN8BZ895",
+      "company_name": "NSR SOLUTIONS, INC",
+      "company": null,
+      "last_checked": null
     }
   },
   "by_uei": {
@@ -28490,7 +28525,12 @@
     "S8QNM5WULL14": "uei-s8qnm5wull14",
     "CEGVAS54RA37": "uei-cegvas54ra37",
     "KVRNJ45KDPJ1": "uei-kvrnj45kdpj1",
-    "D48HBAGAUJX1": "uei-d48hbagaujx1"
+    "D48HBAGAUJX1": "uei-d48hbagaujx1",
+    "EGAZKJ2AGB45": "uei-egazkj2agb45",
+    "JV3XFA9W1KJ5": "uei-jv3xfa9w1kj5",
+    "JCVXYN85E9K1": "uei-jcvxyn85e9k1",
+    "Q83KRYNVS8Y4": "uei-q83krynvs8y4",
+    "NTB2TN8BZ895": "uei-ntb2tn8bz895"
   },
-  "updated_at": "2026-12-23T17:55:49Z"
+  "updated_at": "2026-12-24T17:46:49Z"
 }
