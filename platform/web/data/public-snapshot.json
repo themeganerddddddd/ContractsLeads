@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-25T17:47:07Z",
+  "lastUpdated": "2026-12-26T16:52:42Z",
   "scope": "Limited Montgomery County, Maryland source snapshot",
   "companies": [
     {
@@ -131,6 +131,19 @@
   ],
   "awards": [
     {
+      "id": "moco-9fcbeeb239ddb8a9",
+      "company": "TECHSENSUS, LLC",
+      "uei": "ETJ6SLX4K5W6",
+      "recipientState": "MD",
+      "recipientCounty": "Montgomery County",
+      "date": "2026-12-24",
+      "agency": "Department of Health and Human Services",
+      "description": "MOD 4 - NPSC REGISTERED NURSE FOR THE WOMEN'S HEALTH UNIT DEPARTMENT - MOD TO EXERCISE OPTION PERIOD 3 FOR THE WOMEN'S HEALTH UNIT AT THE GALLUP INDIAN MEDICAL CENTER",
+      "awardId": "75H71025P00966",
+      "amount": 132000.0,
+      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_75H71025P00966_7527_-NONE-_-NONE-/"
+    },
+    {
       "id": "moco-fa225173a3b0de98",
       "company": "AUTONOMIC INTEGRA LLC",
       "uei": "YJCKJY5GSX71",
@@ -246,6 +259,19 @@
       "awardId": "205AE925F00048",
       "amount": 1640116.22,
       "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_205AE925F00048_2050_NNG15SC71B_8000/"
+    },
+    {
+      "id": "moco-a310308113c28c7f",
+      "company": "WHITAKER BROTHERS BUSINESS MACHINES, INC.",
+      "uei": "ML8DSMWSCQF8",
+      "recipientState": "MD",
+      "recipientCounty": "Montgomery County",
+      "date": "2026-12-23",
+      "agency": "General Services Administration",
+      "description": "SHREDDING MACHINE,P",
+      "awardId": "47QSSC27F2XLZ",
+      "amount": -4788.0,
+      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2XLZ_4732_47QSSC26A000H_4732/"
     },
     {
       "id": "moco-9df5d646ebe6f264",
@@ -428,32 +454,6 @@
       "awardId": "1305M323FNFFN0159",
       "amount": 12544.31,
       "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_1305M323FNFFN0159_1330_47QTCA19D00D9_4732/"
-    },
-    {
-      "id": "moco-19fee80e23ad10a2",
-      "company": "CAMEO CONSULTING GROUP LLC",
-      "uei": "GR37ULLYKLK9",
-      "recipientState": "MD",
-      "recipientCounty": "Montgomery County",
-      "date": "2026-12-23",
-      "agency": "Department of Energy",
-      "description": "THE PURPOSE OF THIS MODIFICATION IS TO EXTEND THE PERIOD OF PERFORMANCE END DATE OF OPTION PERIOD TWO FROM 01/31/2027 TO 07/30/2027 AND INCREMENTALLY FUND $35,021.42 TO CLIN 20001 WHICH THE CONTRACTOR EXCEEDS AT THEIR OWN RISK.",
-      "awardId": "89303924FEM000285",
-      "amount": 35021.42,
-      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_89303924FEM000285_8900_89303923AEM000017_8900/"
-    },
-    {
-      "id": "moco-19145baf5332bc20",
-      "company": "ADVANCED COMPUTER CONCEPTS, INC.",
-      "uei": "CGE8ABMZLZN9",
-      "recipientState": "",
-      "recipientCounty": "",
-      "date": "2026-12-23",
-      "agency": "Department of Commerce",
-      "description": "ACQUIRE 341 SOFTWARE-AS-A-SERVICE (SAAS) USER LICENSES FOR AN ENTERPRISE VISUAL COLLABORATION SOLUTION (MIRO OR EQUAL) TO ENABLE REAL-TIME COLLABORATION AMONG INTERNAL NOAA PERSONNEL AND EXTERNAL STAKEHOLDERS.",
-      "awardId": "1305M427F0016",
-      "amount": 66256.3,
-      "sourceUrl": "https://www.usaspending.gov/award/CONT_AWD_1305M427F0016_1330_NNG15SD60B_8000/"
     }
   ]
 }
