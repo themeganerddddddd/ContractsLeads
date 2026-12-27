@@ -44,6 +44,25 @@ class PostgresRepository(GlobalProcurementRepositoryMixin):
         ).fetchone()
         return row["end_checkpoint"] if row else None
 
+    def unchanged_recovery_ids(self, batch: list[dict]) -> set[str]:
+        """Only skip a unique source ID with an identical current payload and a live transaction."""
+        if not batch:
+            return set()
+        rows = [{"txid": str(item["transaction"]["source_transaction_id"]), "body": item["raw"]}
+                for item in batch]
+        matches = self._ensure_connection().execute(
+            """WITH incoming AS (
+                   SELECT txid, body, count(*) OVER (PARTITION BY txid) AS copies
+                   FROM jsonb_to_recordset(%s::jsonb) AS batch(txid text, body jsonb)
+               )
+               SELECT i.txid FROM incoming i
+               JOIN raw_source_transactions r ON r.source='usaspending' AND r.source_transaction_id=i.txid
+               JOIN transactions t ON t.source_transaction_id=i.txid
+               WHERE i.copies=1 AND r.payload=i.body""",
+            (json.dumps(rows, default=str),),
+        ).fetchall()
+        return {row["txid"] for row in matches}
+
     def recovery_progress(self, start_checkpoint: datetime, end_checkpoint: datetime) -> dict:
         """Only resume the exact recovery window, including interrupted runs."""
         row = self._ensure_connection().execute(
@@ -456,3 +475,4 @@ class PostgresRepository(GlobalProcurementRepositoryMixin):
         ).fetchone()
         self.connection.commit()
         return dict(row)
+
