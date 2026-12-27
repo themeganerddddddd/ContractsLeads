@@ -7,7 +7,8 @@ from __future__ import annotations
 import json
 import re
 import time
-from datetime import date,timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from urllib.parse import quote
 import psycopg
 import requests
@@ -80,6 +81,19 @@ def fetch_index(session, day):
             time.sleep(2 ** (attempt + 1))
 
 
+def filing_days(now):
+    # EDGAR publishes in Eastern time. UTC midnight can still be a filing evening.
+    today = now.astimezone(ZoneInfo("America/New_York")).date()
+    # https://www.sec.gov/submit-filings/edgar-news-announcements/edgar-will-be-closed-dec-24-2026-dec-25-2026
+    for offset in range(1, 8):
+        day = today - timedelta(days=offset)
+        if day.weekday() >= 5 or day == date(2026, 12, 24):
+            continue
+        if (day.month, day.day) in {(12, 25), (1, 1)}:
+            continue
+        yield day
+
+
 def main():
     with psycopg.connect(Settings.from_env().database_url,row_factory=dict_row) as conn,requests.Session() as session:
         conn.execute("""INSERT INTO data_sources(source_system,name,country_code,official_url,source_market,update_frequency)
@@ -92,9 +106,7 @@ def main():
         session.headers.update({"User-Agent":"FirmQuarry research support@firmquarry.com","Accept-Encoding":"gzip, deflate"})
         collected=0
         checked=0
-        for offset in range(1,8):
-            day=date.today()-timedelta(days=offset)
-            if day.weekday()>=5: continue
+        for day in filing_days(datetime.now(ZoneInfo("America/New_York"))):
             marker="index:"+day.isoformat()
             if conn.execute("SELECT 1 FROM source_checkpoints WHERE source_system=%s AND checkpoint_key=%s AND status='success'",(SOURCE,marker)).fetchone(): continue
             conn.commit()
@@ -148,3 +160,4 @@ def main():
     return 0
 if __name__=="__main__":
     raise SystemExit(main())
+
