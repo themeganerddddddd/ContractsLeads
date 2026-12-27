@@ -199,8 +199,17 @@ class IngestionService:
             _log("recovery_completed", run_id=run_id, status=status, day=day, **stats)
             return {**stats, "status": status, "day": day.isoformat()}
 
+        rechecking = False
+
         def flush() -> None:
-            self._write_batch(batch, stats, errors)
+            if rechecking and hasattr(self.repository, "unchanged_recovery_ids"):
+                unchanged = self.repository.unchanged_recovery_ids(batch)
+                pending = [item for item in batch
+                           if str(item["transaction"]["source_transaction_id"]) not in unchanged]
+                stats["skipped"] += len(batch) - len(pending)
+            else:
+                pending = batch
+            self._write_batch(pending, stats, errors)
             batch.clear()
             if not stats["failed"]:
                 save_progress()
@@ -217,14 +226,16 @@ class IngestionService:
                     add_to_prefix(raw)
                 if offset != target or digest.hexdigest() != previous.get("sha256"):
                     _log("recovery_prefix_changed", day=day, old_offset=target)
-                    # No skipped records are trusted when the source changed.
+                    # Recheck the live payloads in batches instead of rewriting
+                    # every already committed row when the page order changes.
+                    rechecking = True
                     records = iter(self.client.iter_transactions(day, day, date_type="last_modified_date"))
                     digest = hashlib.sha256()
                     offset = 0
             save_progress()
             bounded = False
             for raw in records:
-                if stats["received"] >= max_records or (
+                if stats["received"] - min(target, stats["skipped"]) >= max_records or (
                     stats["received"] > 0 and clock.monotonic() - started >= max_seconds
                 ):
                     bounded = True
@@ -290,3 +301,4 @@ class IngestionService:
             "usaspending_reconciliation",
             max_records=max_records,
         )
+
