@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T16:52:42Z",
+  "generated_at": "2026-12-27T17:24:14Z",
   "contact_enrichment": {
     "companies_examined": 3084,
     "company_contacts_found": 386,
@@ -11,7 +11,7 @@
     "federal_award_contacts": 0
   },
   "bootstrap": {
-    "previous_archive_records": 13536,
+    "previous_archive_records": 13538,
     "required_moco_record_floor": 470,
     "moco_company_records": 7119,
     "moco_record_floor_passed": true,

@@ -75,7 +75,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_75H71025P00966_7527_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-24",
         "primary": true
       },
@@ -83,7 +83,23 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_75H71025P00989_7527_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
+        "announcement_date": "2026-12-24",
+        "primary": false
+      },
+      {
+        "name": "USAspending",
+        "source_type": "structured_award",
+        "source_url": "https://www.usaspending.gov/award/CONT_AWD_75H71025P00987_7527_-NONE-_-NONE-/",
+        "retrieved_at": "2026-12-27T17:24:14Z",
+        "announcement_date": "2026-12-24",
+        "primary": false
+      },
+      {
+        "name": "USAspending",
+        "source_type": "structured_award",
+        "source_url": "https://www.usaspending.gov/award/CONT_AWD_75H71025P00990_7527_-NONE-_-NONE-/",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-24",
         "primary": false
       }
@@ -186,7 +202,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_80GSFC23CA041_8000_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -279,7 +295,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_1331L527F0042_1301_NNG15SC71B_8000/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -382,7 +398,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_36C25227F0059_3600_36F79725D0054_3600/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -485,7 +501,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_15JPSS27F00000194_1501_GS35F0511T_4730/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -592,7 +608,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_273FCC27F0002_2700_47QRCA25DU400_4732/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -689,7 +705,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_15B10927F00000028_1540_36F79726D0023_3600/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -782,7 +798,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_70US0924C70093765_7009_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -889,7 +905,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_1305M220PNCNS0618_1330_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -986,7 +1002,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_205AE925F00048_2050_NNG15SC71B_8000/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1093,7 +1109,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_47QSSC27F2XLZ_4732_47QSSC26A000H_4732/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1196,7 +1212,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_2031JW25F00040_2046_NNG15SC71B_8000/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1299,7 +1315,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_2032L225F00012_2050_NNG15SC71B_8000/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1402,7 +1418,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_DOCYB132315CN0020_1323_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1495,7 +1511,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_47PD5227F0064_4740_47PH0223D0003_4740/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1598,7 +1614,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_47QACB27F0014_4732_80TECH26D2106_8000/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1701,7 +1717,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_1331L527F0089_1301_1331L525A13OS0014_1301/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1804,7 +1820,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_91990025C0007_9100_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -1907,7 +1923,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_36C26025P0124_3600_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -2010,7 +2026,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_75H71025P00965_7527_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       },
@@ -2133,7 +2149,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_70T01027F8404N003_7013_70RDAD22A00000003_7001/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -2236,7 +2252,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_75H71024P01389_7527_-NONE-_-NONE-/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -2339,7 +2355,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_36C25926N0447_3600_36C10X24D0006_3600/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -2432,7 +2448,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_68HE0319F0050_6800_68HE0319D0005_6800/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
@@ -2525,7 +2541,7 @@
         "name": "USAspending",
         "source_type": "structured_award",
         "source_url": "https://www.usaspending.gov/award/CONT_AWD_1305M323FNFFN0159_1330_47QTCA19D00D9_4732/",
-        "retrieved_at": "2026-12-26T16:52:42Z",
+        "retrieved_at": "2026-12-27T17:24:14Z",
         "announcement_date": "2026-12-23",
         "primary": true
       }
