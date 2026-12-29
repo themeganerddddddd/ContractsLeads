@@ -25448,6 +25448,20 @@
       "company_name": "NSR SOLUTIONS, INC",
       "company": null,
       "last_checked": null
+    },
+    "name-business-integra-technology-solutions": {
+      "company_id": "name-business-integra-technology-solutions",
+      "uei": null,
+      "company_name": "Business Integra Technology Solutions Inc.",
+      "company": null,
+      "last_checked": null
+    },
+    "name-abacus-technology": {
+      "company_id": "name-abacus-technology",
+      "uei": null,
+      "company_name": "Abacus Technology Corp.",
+      "company": null,
+      "last_checked": null
     }
   },
   "by_uei": {
@@ -28532,5 +28546,5 @@
     "Q83KRYNVS8Y4": "uei-q83krynvs8y4",
     "NTB2TN8BZ895": "uei-ntb2tn8bz895"
   },
-  "updated_at": "2026-12-28T21:31:05Z"
+  "updated_at": "2026-12-29T18:51:51Z"
 }

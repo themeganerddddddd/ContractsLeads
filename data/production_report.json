@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T21:31:05Z",
+  "generated_at": "2026-12-29T18:51:51Z",
   "contact_enrichment": {
-    "companies_examined": 3084,
+    "companies_examined": 3086,
     "company_contacts_found": 386,
     "named_company_contacts": 386,
     "company_contacts_with_email": 7,
@@ -13,7 +13,7 @@
   "bootstrap": {
     "previous_archive_records": 13538,
     "required_moco_record_floor": 470,
-    "moco_company_records": 7119,
+    "moco_company_records": 7122,
     "moco_record_floor_passed": true,
     "outside_company_working_in_moco_records": 6419,
     "work_records_earliest_date": "2026-01-30",
