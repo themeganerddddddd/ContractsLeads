@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-30T18:28:05Z",
+  "last_updated": "2026-12-31T18:46:45Z",
   "sources_checked": [
     "War.gov",
     "USAspending",
@@ -24,27 +24,27 @@
       "rss_status": 200,
       "discovery_method": "rss",
       "announcements_discovered": 20,
-      "article_requests": 17,
+      "article_requests": 16,
       "article_http_successes": 0,
-      "browser_attempts": 17,
+      "browser_attempts": 16,
       "browser_successes": 0,
       "structured_fallback_status": 200,
-      "structured_fallback_awards": 25,
-      "unresolved_announcements": 15,
+      "structured_fallback_awards": 24,
+      "unresolved_announcements": 13,
       "status": "partial",
-      "records_retrieved": 25,
-      "moco_matches": 4
+      "records_retrieved": 24,
+      "moco_matches": 5
     },
     "usaspending": {
       "status": "success",
-      "records_retrieved": 110,
-      "known_company_matches": 2,
-      "county_discovery_matches": 69,
-      "place_of_performance_matches": 39,
-      "outside_company_performance_matches": 39,
+      "records_retrieved": 152,
+      "known_company_matches": 3,
+      "county_discovery_matches": 82,
+      "place_of_performance_matches": 67,
+      "outside_company_performance_matches": 67,
       "place_of_performance_lookback_days": 7,
-      "new_entities_discovered": 48,
-      "moco_matches": 71
+      "new_entities_discovered": 54,
+      "moco_matches": 85
     },
     "nasa": {
       "records_retrieved": 1,
@@ -72,14 +72,14 @@
       "moco_matches": 0
     }
   },
-  "record_count": 13581,
+  "record_count": 13624,
   "market_counts": {
-    "moco_company": 763,
-    "outside_company_working_in_moco": 6435,
-    "moco_company_working_in_moco": 6383
+    "moco_company": 782,
+    "moco_company_working_in_moco": 6397,
+    "outside_company_working_in_moco": 6445
   },
   "contact_stats": {
-    "companies_examined": 3093,
+    "companies_examined": 3097,
     "company_contacts_found": 386,
     "named_company_contacts": 386,
     "company_contacts_with_email": 7,
